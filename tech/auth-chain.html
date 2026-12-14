@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鉴权链与游客态 · 技术点详解 | 陈伟鹏</title>
+<meta name="description" content="前端鉴权链与游客态放行的技术详解与相关面试题：统一登录校验为什么会拦截游客、白名单与分流怎么做、游客标识与多容器跳转。">
+<link rel="icon" href="../cv.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: #2563b0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.page {
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 28px 40px 40px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 14px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1.2em;
+  font-size: .92em;
+  color: #666;
+}
+.back:hover { color: #2563b0; text-decoration: none; }
+
+h1 {
+  margin: 0;
+  font-size: 1.7em;
+  color: #111;
+}
+
+.lead {
+  margin: .2em 0 1.2em;
+  color: #777;
+  font-size: .95em;
+}
+
+.sec { margin-bottom: 1.2em; }
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 .5em;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.sec-title span {
+  flex: none;
+  padding: .42em 1.3em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
+}
+
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+p { margin: .4em 0; }
+ul, ol { margin: .4em 0; padding-left: 1.6em; }
+li { margin: .3em 0; }
+strong { color: #111; }
+
+code {
+  padding: .1em .35em;
+  border-radius: 3px;
+  background: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+}
+
+pre {
+  margin: .6em 0;
+  padding: .8em 1em;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #f6f6f6;
+  line-height: 1.55;
+}
+pre code { padding: 0; background: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: .4em 0;
+  font-size: .95em;
+}
+th, td {
+  padding: .4em .6em;
+  border: 1px solid #e2e2e2;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f6f6f6; color: #111; }
+
+details {
+  margin: .35em 0;
+  padding: .35em 0;
+  border-bottom: 1px solid #eee;
+}
+details:last-child { border-bottom: none; }
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #111;
+}
+details p {
+  margin: .35em 0 .2em;
+  color: #444;
+}
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+  .page { margin: 0; padding: 18px 16px 28px; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <a class="back" href="../index.html">← 返回简历</a>
+
+  <h1>鉴权链与游客态</h1>
+  <p class="lead">统一登录校验与游客放行 · 简历中用于获客名片页</p>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>一句话理解</span></h2>
+    <p>「鉴权链」是框架对进入的页面统一做的登录校验：只要走到这条链上，未登录就会被拦截并强制跳转到登录页。游客态放行则是让特定页面（如投放引流的获客名片页）允许未登录访客直接访问，不被这条校验链带走。</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>为什么游客会遇到强制重定向</span></h2>
+    <ul>
+      <li>银行类 App 的 H5 与原生容器通常有全局登录校验：路由守卫、框架鉴权链或接口 401 拦截，未检测到登录态就跳转登录页。</li>
+      <li>投放广告引流来的访客大多未登录，本来要看顾问名片、加顾问微信；被强制跳走就等于把「投放 → 名片页 → 加微」这条获客链路断掉了。</li>
+      <li>登录页在独立容器里打开、跳转参数处理不当还可能造成来回重定向，用户连页面都看不到。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>常见处理方式</span></h2>
+    <table>
+      <thead>
+        <tr><th>手段</th><th>做法</th><th>要点</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>页面白名单</td><td>给获客名片页配置免登录 / 游客可访问，鉴权链识别后不再强制跳转</td><td>白名单尽量最小，只放必须开放的页面</td></tr>
+        <tr><td>登录态 / 游客态分流</td><td>已登录走站内正常能力；未登录进入游客模式，只在真正需要登录的操作上再触发登录</td><td>需要登录时再登，登录后把游客数据合并到账号</td></tr>
+        <tr><td>游客标识</td><td>为游客生成本地持久化的 UUID，作为访客标识用于统计、埋点与后续关联</td><td>只作标识，不等同于身份凭证，不能访问需登录的接口</td></tr>
+        <tr><td>多容器跳转策略</td><td>按宿主环境选择原生桥跳转、直接跳转或降级方案</td><td>统一封装跳转，避免各页面到处判断环境</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>实现示意</span></h2>
+    <pre><code>// 路由守卫：登录态 / 游客态分流
+router.beforeEach((to, from, next) =&gt; {
+  if (to.meta.allowGuest) return next();       // 白名单：游客可访问
+  if (hasLogin()) return next();               // 已登录：正常放行
+  next({ path: '/login', query: { redirect: to.fullPath } });
+});
+
+// 游客标识：首次访问时生成并持久化
+function getGuestId() {
+  let id = localStorage.getItem('guest_uuid');
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem('guest_uuid', id);
+  }
+  return id;
+}</code></pre>
+    <ul>
+      <li>白名单放行的只是页面访问，涉及账户、资产的接口仍必须校验登录，不能因为「页面能开」就放开数据。</li>
+      <li>重定向参数要防循环：登录页本身不能再被拦截，回跳地址需校验为站内路径。</li>
+      <li>游客标识仅用于识别访客与串联行为，登录后可与真实账号建立关联。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>简历中的应用</span></h2>
+    <ul>
+      <li><strong>平安银行 App · 多端前端</strong>：获客名片页从 0 到 1 中设计登录态 / 游客态分流（游客 UUID 持久化）与多容器跳转策略；框架级攻坚解决游客被鉴权链强制重定向问题，保障「投放 → 名片页 → 加微」获客链路。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关面试题</span></h2>
+
+    <details open>
+      <summary>1. 什么是前端鉴权链？未登录时会发生什么？</summary>
+      <p>框架或应用在页面进入前统一执行的登录校验流程（路由守卫、框架拦截、请求 401 处理等）。未检测到登录态时拦截本次访问并跳转到登录页，可携带原地址用于登录后回跳。</p>
+    </details>
+
+    <details>
+      <summary>2. 投放落地页为什么不希望强制登录？</summary>
+      <p>广告引流来的访客转化意愿有限，强制登录会直接流失；先让游客看到内容、在真正需要账号的操作（如下单、领奖、查看资产）时再引导登录，转化路径更短。安全上只放行公开页面，不放开受保护接口。</p>
+    </details>
+
+    <details>
+      <summary>3. 登录态 / 游客态分流怎么设计？</summary>
+      <p>以登录态为判断依据：已登录进入正常模式；未登录进入游客模式，分配本地持久化的游客 UUID 作为访客标识，页面展示游客可见内容；需要登录的操作再触发登录，登录成功后把游客期间的标识与行为关联到账号。</p>
+    </details>
+
+    <details>
+      <summary>4. 页面白名单放行后，如何避免安全问题？</summary>
+      <p>白名单最小化并按页面精确配置；只允许查看公开数据，涉及账户与交易的接口仍由服务端校验登录与权限；游客不能拿到长期身份凭证；避免把整个模块或通配路径放行。</p>
+    </details>
+
+    <details>
+      <summary>5. 什么是重定向循环？怎么避免？</summary>
+      <p>登录页本身也被鉴权拦截，或回跳地址又指向被拦截页面，就会出现登录 → 重定向 → 再登录的死循环。避免方式：登录页不参与鉴权；回跳地址只允许站内路径；对重试次数设上限并降级到首页。</p>
+    </details>
+
+    <details>
+      <summary>6. 游客 UUID 和登录后的用户 ID 有什么区别？</summary>
+      <p>游客 UUID 是客户端生成的匿名标识，只用于识别访客、统计与关联行为，不是身份凭证，也不具备权限；用户 ID 由服务端签发并与登录态绑定。登录后可把游客 UUID 与用户 ID 建立关联，继承游客期间的数据。</p>
+    </details>
+
+    <details>
+      <summary>7. 多容器环境里的页面跳转怎么统一处理？</summary>
+      <p>按宿主环境选择策略：容器内能走原生桥（如打开新 WebView、切 Tab）就走桥；不能则直接跳转；再不行降级到普通 H5 跳转。把「环境判断 + 跳转动作」封装成一个统一方法，业务页面只调用它，不各自写环境分支。</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

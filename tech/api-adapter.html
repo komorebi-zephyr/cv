@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>接口防腐层 · 技术点详解 | 陈伟鹏</title>
+<meta name="description" content="接口防腐层（适配层）技术详解及相关面试题：URL、字段名、错误码集中收口、响应信封大小写归一，如何降低后端契约变更的维护成本。">
+<link rel="icon" href="../cv.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: #2563b0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.page {
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 28px 40px 40px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 14px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1.2em;
+  font-size: .92em;
+  color: #666;
+}
+.back:hover { color: #2563b0; text-decoration: none; }
+
+h1 {
+  margin: 0;
+  font-size: 1.7em;
+  color: #111;
+}
+
+.lead {
+  margin: .2em 0 1.2em;
+  color: #777;
+  font-size: .95em;
+}
+
+.sec { margin-bottom: 1.2em; }
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 .5em;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.sec-title span {
+  flex: none;
+  padding: .42em 1.3em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
+}
+
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+p { margin: .4em 0; }
+ul, ol { margin: .4em 0; padding-left: 1.6em; }
+li { margin: .3em 0; }
+strong { color: #111; }
+
+code {
+  padding: .1em .35em;
+  border-radius: 3px;
+  background: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+}
+
+pre {
+  margin: .6em 0;
+  padding: .8em 1em;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #f6f6f6;
+  line-height: 1.55;
+}
+pre code { padding: 0; background: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: .4em 0;
+  font-size: .95em;
+}
+th, td {
+  padding: .4em .6em;
+  border: 1px solid #e2e2e2;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f6f6f6; color: #111; }
+
+details {
+  margin: .35em 0;
+  padding: .35em 0;
+  border-bottom: 1px solid #eee;
+}
+details:last-child { border-bottom: none; }
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #111;
+}
+details p {
+  margin: .35em 0 .2em;
+  color: #444;
+}
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+  .page { margin: 0; padding: 18px 16px 28px; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <a class="back" href="../index.html">← 返回简历</a>
+
+  <h1>接口防腐层</h1>
+  <p class="lead">业务代码与后端接口之间的适配层 · 简历中用于平安银行 CMS</p>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>一句话理解</span></h2>
+    <p>在业务代码和后端接口中间加一层「翻译」：后端接口的地址、字段名、错误码都在这一层处理掉，业务代码只调用语义化的方法、只用前端自己的数据格式，后端契约变了只需改这一处。</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>要解决的问题</span></h2>
+    <ul>
+      <li><strong>接口散落</strong>：URL 拼在各页面里，后端改个路径要全局搜索替换，容易漏改。</li>
+      <li><strong>字段不一致</strong>：后端字段名和前端页面直接绑定，字段一改名页面就报错，或到处补兼容。</li>
+      <li><strong>错误码分散</strong>：每个页面各自判断 <code>code === 'xxx'</code>，口径不统一，新增错误码要改多处。</li>
+      <li><strong>响应信封不统一</strong>：有的接口返回 <code>{ Code, Data, Message }</code>，有的是 <code>{ code, data, msg }</code>，业务层到处写兼容判断。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>适配层收口什么</span></h2>
+    <table>
+      <thead>
+        <tr><th>收口项</th><th>做法</th><th>业务层得到什么</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>URL</td><td>所有接口路径集中在一处定义（如 <code>ENDPOINTS</code>）</td><td>只按名称调用，不拼路径</td></tr>
+        <tr><td>字段名</td><td>把后端字段映射为前端模型字段，如 <code>Order_ID → id</code>、<code>Order_No → orderNo</code></td><td>页面只认稳定的一致字段</td></tr>
+        <tr><td>错误码</td><td>错误码含义、提示文案集中在映射表里</td><td>统一走一个错误处理出口</td></tr>
+        <tr><td>响应信封</td><td>统一成同一种外层结构（如 <code>{ code, data, message }</code>），大小写差异在入口归一</td><td>不用关心各接口返回格式差异</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>实现示意</span></h2>
+    <pre><code>// 1. URL 收口
+export const ENDPOINTS = {
+  orderList: '/api/Order/GetList',
+  orderDetail: '/api/Order/Detail',
+};
+
+// 2. 响应信封大小写归一
+type Envelope&lt;T&gt; = { code: number; data: T; message: string };
+
+function normalize&lt;T&gt;(raw: any): Envelope&lt;T&gt; {
+  return {
+    code: Number(raw.Code ?? raw.code ?? raw.CODE),
+    data: raw.Data ?? raw.data ?? raw.result,
+    message: raw.Message ?? raw.message ?? raw.msg ?? '',
+  };
+}
+
+// 3. 字段映射：后端 DTO → 前端模型
+function toOrder(dto: any) {
+  return {
+    id: dto.Order_ID,
+    orderNo: dto.Order_No,
+    amount: Number(dto.Amount ?? 0),
+    status: dto.Status,
+  };
+}
+
+// 4. 错误码集中
+const ERROR_MAP: Record&lt;string, string&gt; = {
+  '1001': '参数有误',
+  '2003': '无操作权限',
+};</code></pre>
+    <ul>
+      <li>业务层只调用适配层导出的方法（如 <code>getOrderList()</code>），拿到的已经是统一结构且字段稳定的数据。</li>
+      <li>后端改 URL、改字段名、改错误码时，只需改适配层对应的一行，业务页面零改动。</li>
+      <li>统一结构也让错误处理可以放在出口拦截器里，不用每个页面各写一套。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>注意点</span></h2>
+    <ul>
+      <li>适配层只做翻译和收口，不写业务规则；业务判断仍放在业务层。</li>
+      <li>配好类型定义（DTO 类型与前端模型类型），让字段变化在编译期就暴露。</li>
+      <li>字段映射要明确缺省值，注意 <code>0</code> 等假值不要被默认值吞掉。</li>
+      <li>和后端约定尽量统一的响应格式是根本，适配层只是前端侧的兜底与隔离。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>简历中的应用</span></h2>
+    <ul>
+      <li><strong>平安银行 CMS · 微前端运营后台</strong>：接口防腐层中将 URL、字段名、错误码收口至单文件，响应信封大小写归一，降低后端契约变更带来的维护成本。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关面试题</span></h2>
+
+    <details open>
+      <summary>1. 什么是接口防腐层（适配层）？</summary>
+      <p>在业务代码与外部接口之间加的一层转换与隔离。外部接口的细节（地址、字段、错误码、响应格式）都封装在这一层，内部业务只依赖稳定的前端模型，从而把外部变化挡在业务之外。</p>
+    </details>
+
+    <details>
+      <summary>2. 为什么要让页面字段和后端接口字段解耦？</summary>
+      <p>直接绑定后端字段时，后端一改字段名或结构，页面到处都要跟着改；解耦后页面使用前端自己的模型，后端变化只在适配层做映射，改动集中、可测试，也方便前端 mock 数据。</p>
+    </details>
+
+    <details>
+      <summary>3. 响应信封大小写归一是什么意思？怎么做？</summary>
+      <p>不同接口返回的外层结构可能写成 <code>Code / code</code>、<code>Data / data</code>、<code>Message / msg</code>，在各接口入口统一读取并整理成同一种结构（如 <code>{ code, data, message }</code>），后续业务和拦截器只按一种格式处理。</p>
+    </details>
+
+    <details>
+      <summary>4. 后端接口契约变更时，前端怎么降低维护成本？</summary>
+      <p>把 URL、字段映射、错误码集中管理，变更只改适配层；为接口和模型定义 TypeScript 类型让编译期报错；用统一拦截器处理错误；新旧接口可以并存适配，业务页面逐步切换。</p>
+    </details>
+
+    <details>
+      <summary>5. 接口适配层和后端 BFF 有什么区别？</summary>
+      <p>适配层是前端代码里的一层封装，运行在浏览器 / 客户端，主要做格式归一与字段映射；BFF 是服务端的中间层，聚合多个后端服务、裁剪数据和鉴权。两者目的相近（隔离外部变化），位置不同。</p>
+    </details>
+
+    <details>
+      <summary>6. 适配层会不会变成新的维护负担？</summary>
+      <p>如果什么都往里塞会被滥用。控制边界：只放接口定义、字段映射、错误码和响应归一；不写业务规则，不堆状态；保持薄而集中，必要时按业务模块拆分。</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

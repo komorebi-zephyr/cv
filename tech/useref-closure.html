@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>useRef 消除闭包陷阱 · 技术点详解 | 陈伟鹏</title>
+<meta name="description" content="React 闭包陷阱与 useRef 解法详解及面试题：事件回调读取旧 state 的原因、ref 保存最新值的用法、与依赖数组和函数式更新的取舍。">
+<link rel="icon" href="../cv.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: #2563b0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.page {
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 28px 40px 40px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 14px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1.2em;
+  font-size: .92em;
+  color: #666;
+}
+.back:hover { color: #2563b0; text-decoration: none; }
+
+h1 {
+  margin: 0;
+  font-size: 1.7em;
+  color: #111;
+}
+
+.lead {
+  margin: .2em 0 1.2em;
+  color: #777;
+  font-size: .95em;
+}
+
+.sec { margin-bottom: 1.2em; }
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 .5em;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.sec-title span {
+  flex: none;
+  padding: .42em 1.3em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
+}
+
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+p { margin: .4em 0; }
+ul, ol { margin: .4em 0; padding-left: 1.6em; }
+li { margin: .3em 0; }
+strong { color: #111; }
+
+code {
+  padding: .1em .35em;
+  border-radius: 3px;
+  background: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+}
+
+pre {
+  margin: .6em 0;
+  padding: .8em 1em;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #f6f6f6;
+  line-height: 1.55;
+}
+pre code { padding: 0; background: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: .4em 0;
+  font-size: .95em;
+}
+th, td {
+  padding: .4em .6em;
+  border: 1px solid #e2e2e2;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f6f6f6; color: #111; }
+
+details {
+  margin: .35em 0;
+  padding: .35em 0;
+  border-bottom: 1px solid #eee;
+}
+details:last-child { border-bottom: none; }
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #111;
+}
+details p {
+  margin: .35em 0 .2em;
+  color: #444;
+}
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+  .page { margin: 0; padding: 18px 16px 28px; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <a class="back" href="../index.html">← 返回简历</a>
+
+  <h1>useRef 消除闭包陷阱</h1>
+  <p class="lead">让事件回调读到最新状态 · 生命周期与状态一致性方案之一</p>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>一句话理解</span></h2>
+    <p>React 函数组件每次渲染都会生成一份新的变量和函数。回调如果是在早期某次渲染时注册的（如 <code>useEffect(…, [])</code> 里的监听或定时器），它捕获的就是那一次渲染的旧变量——这就是<strong>闭包陷阱</strong>。把最新值放进 <code>useRef</code>，回调里读 <code>ref.current</code>，每次拿到的都是最新值。</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>典型症状</span></h2>
+    <pre><code>function Page() {
+  const [step, setStep] = useState('init');
+
+  useEffect(() =&gt; {
+    const onBack = () =&gt; {
+      console.log(step); // 永远是 'init'，即使 step 已经变了
+    };
+    document.addEventListener('visibilitychange', onBack);
+    return () =&gt; document.removeEventListener('visibilitychange', onBack);
+  }, []); // 空依赖：onBack 只注册一次，捕获了首次渲染的 step
+}</code></pre>
+    <ul>
+      <li>页面跳出再返回后，回调里的步骤、倒计时值还是初始值，导致状态「回退」或恢复逻辑走错分支。</li>
+      <li>定时器回调里读到的也是创建那一刻的状态。</li>
+      <li>本质不是 React 的 bug：这是 JavaScript 闭包的正常行为，旧函数记住了旧变量的引用。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>用 useRef 解决</span></h2>
+    <pre><code>function Page() {
+  const [step, setStep] = useState('init');
+  const stepRef = useRef(step);
+  stepRef.current = step; // 每次渲染同步最新值
+
+  useEffect(() =&gt; {
+    const onBack = () =&gt; {
+      console.log(stepRef.current); // 始终是最新的 step
+    };
+    document.addEventListener('visibilitychange', onBack);
+    return () =&gt; document.removeEventListener('visibilitychange', onBack);
+  }, []);
+}</code></pre>
+    <ul>
+      <li><code>useRef</code> 返回的对象在整个组件生命周期内是同一个，<code>ref.current</code> 可读写且不会触发重渲染。</li>
+      <li>回调函数本身不需要重新注册，通过 ref 这个「稳定地址」读到最新值。</li>
+      <li>适合：长期存在的事件监听、定时器、异步回调里需要读取最新状态，又不想反复解绑重绑的场景。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>其他解法与取舍</span></h2>
+    <table>
+      <thead>
+        <tr><th>方式</th><th>做法</th><th>适用</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>依赖数组写全</td><td>把 <code>step</code> 放进依赖，每次变化重新注册监听</td><td>依赖少、重新注册代价小</td></tr>
+        <tr><td>函数式更新</td><td><code>setStep(s =&gt; s + 1)</code>，不直接读旧的 state</td><td>只基于旧值算新值</td></tr>
+        <tr><td><code>useRef</code></td><td>用 ref 保存最新值，稳定回调里读 <code>ref.current</code></td><td>回调需稳定注册、又要读最新值</td></tr>
+        <tr><td>拆分逻辑</td><td>把回调依赖的值用参数传入或提到组件外</td><td>能消除对组件状态的依赖</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>优先考虑依赖数组写全或函数式更新；当监听需要稳定注册、又依赖频繁变化的状态时再用 ref。</li>
+      <li>不要在渲染过程中用 ref 存会影响本次渲染结果的值；给 <code>ref.current</code> 赋值放在渲染体里同步最新值是可接受的常见写法，但要清楚它在本次渲染时更新。</li>
+      <li>严格模式下 effect 会执行两次（挂载 → 卸载 → 挂载），监听注册与移除要成对，逻辑要幂等。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关技术点</span></h2>
+    <ul>
+      <li><a href="sentinel-mark.html">哨兵标记</a>：返回后找回流程阶段。</li>
+      <li><a href="timestamp-recalc.html">时间戳反算</a>：返回后按截止时间重算。</li>
+      <li><a href="dual-event.html">双事件监听</a>：触发返回后的恢复逻辑。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>简历中的应用</span></h2>
+    <ul>
+      <li><strong>平安银行 App · 多端前端</strong>：解决跳出协议页返回后状态与倒计时丢失问题，采用 useRef 消除闭包陷阱配合哨兵标记、时间戳反算与双事件监听，历经 4 轮迭代收敛。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关面试题</span></h2>
+
+    <details open>
+      <summary>1. 什么是 React 的闭包陷阱（stale closure）？</summary>
+      <p>函数组件每次渲染都会创建新的 state 变量和函数。若某个回调在早期渲染时被注册并长期持有（事件监听、定时器、异步请求回调），它引用的是那次渲染的旧变量，后续 state 更新后回调里读到的仍是旧值。</p>
+    </details>
+
+    <details>
+      <summary>2. 为什么 useRef 能解决？useRef 和 useState 有什么区别？</summary>
+      <p><code>useRef</code> 返回的对象在组件整个生命周期内保持不变，<code>ref.current</code> 读写的是同一个地址，每次渲染更新它，回调里读到的自然是最新值；修改 ref 不会触发重渲染，而 <code>useState</code> 会触发渲染且每次渲染拿到的是当次的快照。</p>
+    </details>
+
+    <details>
+      <summary>3. 闭包陷阱有哪些常见出现场景？</summary>
+      <p><code>useEffect</code> 空依赖里注册的事件监听或定时器；异步请求回调里读取旧 state；<code>useCallback</code> / <code>useMemo</code> 依赖漏写；在旧回调里调用 <code>setState</code> 基于旧值计算。</p>
+    </details>
+
+    <details>
+      <summary>4. 把 ref 的赋值写在渲染期间有什么问题？</summary>
+      <p>理想情况下副作用放在 <code>useEffect</code> 里；但在渲染期间写最新值到 ref 是常见做法，用于事件回调读取最新状态。要注意它会影响后续事件回调而不是本次渲染的输出，并发渲染下更稳妥的是在 effect 中同步，或直接用依赖数组 / 函数式更新。</p>
+    </details>
+
+    <details>
+      <summary>5. 除了 useRef 还有哪些办法？怎么选？</summary>
+      <p>依赖数组写全（状态变就重新注册）、函数式更新（<code>setState(prev =&gt; ...)</code>）、用参数传值、把不依赖组件的逻辑移出组件。优先用更直接的依赖数组或函数式更新；需要长期稳定注册的回调（全局事件、定时器）再配合 ref。</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

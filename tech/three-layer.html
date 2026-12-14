@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>流程分层与 UI 解耦 · 技术点详解 | 陈伟鹏</title>
+<meta name="description" content="把业务流程拆成接口、编排、交互三层的技术详解与相关面试题：核心流程为什么不依赖 React、TypeScript 可辨识联合结果、测试与复用。">
+<link rel="icon" href="../cv.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: #2563b0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.page {
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 28px 40px 40px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 14px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1.2em;
+  font-size: .92em;
+  color: #666;
+}
+.back:hover { color: #2563b0; text-decoration: none; }
+
+h1 {
+  margin: 0;
+  font-size: 1.7em;
+  color: #111;
+}
+
+.lead {
+  margin: .2em 0 1.2em;
+  color: #777;
+  font-size: .95em;
+}
+
+.sec { margin-bottom: 1.2em; }
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 .5em;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.sec-title span {
+  flex: none;
+  padding: .42em 1.3em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
+}
+
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+p { margin: .4em 0; }
+ul, ol { margin: .4em 0; padding-left: 1.6em; }
+li { margin: .3em 0; }
+strong { color: #111; }
+
+code {
+  padding: .1em .35em;
+  border-radius: 3px;
+  background: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+}
+
+pre {
+  margin: .6em 0;
+  padding: .8em 1em;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #f6f6f6;
+  line-height: 1.55;
+}
+pre code { padding: 0; background: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: .4em 0;
+  font-size: .95em;
+}
+th, td {
+  padding: .4em .6em;
+  border: 1px solid #e2e2e2;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f6f6f6; color: #111; }
+
+details {
+  margin: .35em 0;
+  padding: .35em 0;
+  border-bottom: 1px solid #eee;
+}
+details:last-child { border-bottom: none; }
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #111;
+}
+details p {
+  margin: .35em 0 .2em;
+  color: #444;
+}
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+  .page { margin: 0; padding: 18px 16px 28px; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <a class="back" href="../index.html">← 返回简历</a>
+
+  <h1>流程分层与 UI 解耦</h1>
+  <p class="lead">接口 / 编排 / 交互三层 · 核心流程为什么不依赖 React</p>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>一句话理解</span></h2>
+    <p>把「先调哪个接口、下一步做什么、失败后怎么兜底」这类<strong>业务流程</strong>，和「怎么展示、怎么响应点击」这类<strong>页面交互</strong>分开写：流程抽成普通的 TypeScript 模块，里面不引用 React；React 组件只负责显示和触发事件。</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>三层各自做什么</span></h2>
+    <table>
+      <thead>
+        <tr><th>层</th><th>职责</th><th>不做什么</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>接口层</td><td>封装请求地址、入参出参、错误码转换，对上层只暴露语义化方法</td><td>不关心流程步骤与页面</td></tr>
+        <tr><td>编排层</td><td>决定流程步骤、状态推进、分支与兜底（成功 / 失败 / 需短信 / 需人脸审核），只依赖接口层与注入的交互接口</td><td>不引用 React，不操作 DOM，不直接弹窗跳转</td></tr>
+        <tr><td>交互（注入）层</td><td>把页面动作（提示、确认弹窗、跳转、授权）以接口形式提供给编排层；React 组件负责渲染，并把用户操作转交给编排层</td><td>不写业务判断</td></tr>
+      </tbody>
+    </table>
+    <p>流程像一个「可替换外壳」的控制器：换一套 UI（H5 / RN / 小程序）只需重新注入交互实现，编排逻辑不用重写；单测时注入假实现，不渲染组件也能跑完整条流程。</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>为什么核心流程不依赖 React</span></h2>
+    <ul>
+      <li><strong>可单独测试</strong>：流程是普通 TS 函数，不依赖 React 运行时和渲染环境，用假接口 + 假交互就能覆盖各分支。</li>
+      <li><strong>可复用</strong>：同一套绑定 / 解绑流程可被不同端、不同页面复用，组件只是它的一个「外壳」。</li>
+      <li><strong>改 UI 不动流程</strong>：页面改版、换组件库只改交互层；业务流程调整只改编排层，互相不影响。</li>
+      <li><strong>更易读</strong>：流程按步骤平铺，不被 <code>useState</code> / <code>useEffect</code> 的闭包与副作用打断。</li>
+      <li>注意边界：不是所有逻辑都要抽。只被一个组件用一次、没有分支的简单交互留在组件里即可，避免过度设计。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>TypeScript 可辨识联合结果</span></h2>
+    <p>用同一个字段（如 <code>status</code>）区分多种结果，配合 <code>switch</code> 让编译器检查分支是否处理完整：</p>
+    <pre><code>type BindResult =
+  | { status: 'success'; cardId: string }
+  | { status: 'needSms'; ticket: string }
+  | { status: 'needFace'; ticket: string }
+  | { status: 'failed'; code: string; message: string };
+
+function nextStep(r: BindResult) {
+  switch (r.status) {
+    case 'success': return 'done';
+    case 'needSms':  return 'sms';   // r.ticket 自动收窄为 string
+    case 'needFace': return 'face';
+    case 'failed':   return 'error'; // r.message 可用
+  }
+}</code></pre>
+    <ul>
+      <li>每个分支只能访问自己带有的字段，写错字段名编译期就报错。</li>
+      <li>新增一种结果（如 <code>needPassword</code>）后，漏写分支在严格模式下会被 <code>never</code> 检查或返回值类型标出。</li>
+      <li>比裸字符串状态或布尔集合更直观，避免「需短信又要人脸」这类非法组合。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>简历中的应用</span></h2>
+    <ul>
+      <li><strong>平安银行 App · 多端前端</strong>：银行卡绑定 / 解绑 H5 化（唯一负责人）。把流程拆成接口、编排、交互三层，用 TypeScript 类型明确区分各种处理结果，核心流程不依赖 React；打通加密、设备指纹、短信、人脸审核兜底全链路。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关面试题</span></h2>
+
+    <details open>
+      <summary>1. 为什么要把业务逻辑从 React 组件里抽出来？</summary>
+      <p>组件里混写流程时，逻辑依赖 hooks、闭包和渲染时机，难测试也难复用。抽成不依赖 React 的普通模块后：可单测、可跨端复用、换 UI 不重写逻辑，组件只负责展示和触发事件。</p>
+    </details>
+
+    <details>
+      <summary>2. 接口层、编排层、交互层怎么划分边界？</summary>
+      <p>接口层只管「怎么请求」，不关心流程；编排层只管「流程怎么走」，通过注入的交互接口发出提示 / 弹窗 / 跳转请求，不引用 React 与 DOM；交互层负责把这些请求落到具体页面，并把用户操作转回编排层。</p>
+    </details>
+
+    <details>
+      <summary>3. 什么是可辨识联合类型（discriminated union），解决什么问题？</summary>
+      <p>多个对象类型共享一个字面量字段（如 <code>status: 'success' | 'failed'</code>）作为标识，联合后通过判断该字段即可把类型收窄到具体分支，只能访问对应字段；配合穷尽检查（<code>never</code>）可在编译期发现漏处理的结果。</p>
+    </details>
+
+    <details>
+      <summary>4. 核心流程不依赖 React，怎么保证和页面状态同步？</summary>
+      <p>编排层维护自己的流程状态并通过回调 / 订阅通知交互层更新视图；交互层只把用户事件交给编排层，由编排层决定状态如何变化，避免页面与流程各存一份状态导致不一致。</p>
+    </details>
+
+    <details>
+      <summary>5. 流程抽离后怎么测试？</summary>
+      <p>对编排层写纯函数单测：接口层与交互层用假实现替换，按「成功、失败、需短信、需人脸」等分支断言流程状态与调用顺序，不需要渲染组件或起浏览器。</p>
+    </details>
+
+    <details>
+      <summary>6. 这种分层有什么代价？</summary>
+      <p>文件与类型变多、调用链变长，简单场景是过度设计。适合步骤多、分支多、需要跨端复用或他人协作的复杂流程；简单的一次性交互留在组件内更直接。</p>
+    </details>
+
+    <details>
+      <summary>7. 和自定义 Hook 抽离逻辑有什么区别？</summary>
+      <p>自定义 Hook 仍是 React 的一部分，依赖 hooks 规则和 React 运行时，只能在 React 内复用；剥离 React 依赖的核心模块还能在 RN、小程序、Node 测试等其他环境复用，Hook 可以作为交互层去对接它。</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

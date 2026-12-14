@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebSocket · 技术点详解 | 陈伟鹏</title>
+<meta name="description" content="WebSocket 技术详解与相关面试题：握手、帧、与轮询/SSE 对比、心跳保活、断线重连、鉴权与选型。">
+<link rel="icon" href="../cv.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: #2563b0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.page {
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 28px 40px 40px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 14px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1.2em;
+  font-size: .92em;
+  color: #666;
+}
+.back:hover { color: #2563b0; text-decoration: none; }
+
+h1 {
+  margin: 0;
+  font-size: 1.7em;
+  color: #111;
+}
+
+.lead {
+  margin: .2em 0 1.2em;
+  color: #777;
+  font-size: .95em;
+}
+
+.sec { margin-bottom: 1.2em; }
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 .5em;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.sec-title span {
+  flex: none;
+  padding: .42em 1.3em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
+}
+
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+p { margin: .4em 0; }
+ul, ol { margin: .4em 0; padding-left: 1.6em; }
+li { margin: .3em 0; }
+strong { color: #111; }
+
+code {
+  padding: .1em .35em;
+  border-radius: 3px;
+  background: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+}
+
+pre {
+  margin: .6em 0;
+  padding: .8em 1em;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #f6f6f6;
+  line-height: 1.55;
+}
+pre code { padding: 0; background: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: .4em 0;
+  font-size: .95em;
+}
+th, td {
+  padding: .4em .6em;
+  border: 1px solid #e2e2e2;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f6f6f6; color: #111; }
+
+details {
+  margin: .35em 0;
+  padding: .35em 0;
+  border-bottom: 1px solid #eee;
+}
+details:last-child { border-bottom: none; }
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #111;
+}
+details p {
+  margin: .35em 0 .2em;
+  color: #444;
+}
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+  .page { margin: 0; padding: 18px 16px 28px; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <a class="back" href="../index.html">← 返回简历</a>
+
+  <h1>WebSocket</h1>
+  <p class="lead">全双工实时通信协议 · 简历中用于实时对战与即时聊天</p>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>一句话理解</span></h2>
+    <p>WebSocket 是基于 TCP 的<strong>全双工</strong>通信协议（RFC 6455）：客户端与服务端通过一次 HTTP 握手建立长连接，之后双方都可以随时主动推送消息，不需要每次重新发起请求。</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>握手与协议</span></h2>
+    <ul>
+      <li>客户端发起 HTTP/1.1 GET，携带 <code>Upgrade: websocket</code>、<code>Connection: Upgrade</code>、<code>Sec-WebSocket-Key</code>（16 字节随机数的 Base64）与 <code>Sec-WebSocket-Version: 13</code>。</li>
+      <li>服务端返回 <code>101 Switching Protocols</code>，响应头带 <code>Sec-WebSocket-Accept = Base64(SHA-1(key + GUID))</code>，GUID 为固定串 <code>258EAFA5-E914-47DA-95CA-C5AB0DC85B11</code>。握手完成后协议切换为 WebSocket。</li>
+      <li>数据以帧（frame）传输，opcode 区分文本（0x1）、二进制（0x2）、关闭（0x8）、Ping（0x9）、Pong（0xA）；客户端发往服务端的帧必须掩码。</li>
+      <li>协议为 <code>ws://</code> / <code>wss://</code>（TLS），默认端口 80 / 443，可复用现有网关与代理。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>与常见方案对比</span></h2>
+    <table>
+      <thead>
+        <tr><th>方案</th><th>通信方向</th><th>特点</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>短轮询</td><td>客户端拉取</td><td>实现最简单，实时性差、无效请求多</td></tr>
+        <tr><td>长轮询</td><td>客户端拉取（挂起）</td><td>服务端有数据才返回，仍有重复建连开销</td></tr>
+        <tr><td>SSE</td><td>服务端 → 客户端单向</td><td>基于 HTTP、自动重连、仅文本，适合行情与通知推送</td></tr>
+        <tr><td><strong>WebSocket</strong></td><td>双向</td><td>全双工、长连接、开销小；需自行处理心跳、重连与鉴权</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>浏览器 API</span></h2>
+    <pre><code>const ws = new WebSocket('wss://example.com/ws');
+
+ws.onopen = () =&gt; ws.send(JSON.stringify({ type: 'join' }));
+ws.onmessage = (e) =&gt; console.log(e.data);
+ws.onerror = () =&gt; { /* 连接异常 */ };
+ws.onclose = (e) =&gt; console.log('closed', e.code, e.reason);
+
+// ws.readyState: 0 CONNECTING | 1 OPEN | 2 CLOSING | 3 CLOSED
+ws.close(1000, 'normal');</code></pre>
+    <ul>
+      <li><code>binaryType</code> 可设为 <code>arraybuffer</code> / <code>blob</code> 接收二进制帧。</li>
+      <li><code>bufferedAmount</code> 为尚未发出的字节数，可用于判断发送积压（背压）。</li>
+      <li>浏览器 JS <strong>不能发送 Ping 控制帧</strong>，也不能自定义握手请求头；心跳需用应用层消息实现。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>工程实践要点</span></h2>
+    <ol>
+      <li><strong>心跳保活</strong>：定时发送应用层 ping 消息，超时未收到 pong 即判定连接不可用。Nginx 等网关默认 60s 空闲会断开长连接，心跳同时起到保活作用。</li>
+      <li><strong>断线重连</strong>：在 <code>onclose</code> 或网络恢复时按指数退避加随机抖动重连；重连成功后重新鉴权，并按业务序号拉取缺失消息。单条连接内 TCP 保证有序不重复，跨重连的丢失与重复需业务层用 seq / ack / 幂等解决。</li>
+      <li><strong>鉴权</strong>：浏览器 API 不能设置自定义头，常见做法是握手 URL 携带一次性 ticket、用 <code>Sec-WebSocket-Protocol</code> 子协议传递、依赖同源 Cookie，或连接后首条消息鉴权。</li>
+      <li><strong>安全</strong>：生产使用 wss；服务端校验 <code>Origin</code> 防止跨站 WebSocket 劫持（CSWSH）；限制消息大小与频率。</li>
+      <li><strong>连接管理</strong>：单标签页复用一条连接，多标签页可用 SharedWorker / BroadcastChannel 共享；监听 <code>visibilitychange</code>、<code>online</code> / <code>offline</code> 识别假活连接。</li>
+      <li><strong>网关配置</strong>：Nginx 需要 <code>proxy_http_version 1.1</code> 并透传 <code>Upgrade</code> / <code>Connection</code> 头，同时调大读超时；多实例部署需借助消息总线（如 Redis Pub/Sub）广播。</li>
+    </ol>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>简历中的应用</span></h2>
+    <ul>
+      <li><strong>欢歌 APP</strong>：基于 WebSocket 实现剪刀石头布实时对战游戏，负责玩家实时匹配、状态同步、结果广播及断线重连。</li>
+      <li><strong>小聂跑法 APP</strong>：即时聊天等核心功能的消息实时收发、心跳保活及断线重连。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关面试题</span></h2>
+
+    <details open>
+      <summary>1. 描述 WebSocket 的握手过程，为什么握手用 HTTP？</summary>
+      <p>客户端发送带 <code>Upgrade: websocket</code> 的 HTTP GET 与 <code>Sec-WebSocket-Key</code>，服务端返回 101 与按固定 GUID 计算的 <code>Sec-WebSocket-Accept</code>，校验通过后切换协议。用 HTTP 握手可以复用 80/443 端口、代理、鉴权与同源策略；握手失败时客户端可以自然降级到轮询。</p>
+    </details>
+
+    <details>
+      <summary>2. WebSocket 和 HTTP 的区别是什么？</summary>
+      <p>HTTP 是请求—响应模式，服务端不能主动推送；WebSocket 握手完成后是长连接、双向通信，数据以帧为单位，头部开销远小于 HTTP 请求。两者不是替代关系，WebSocket 借 HTTP 完成握手后独立运行。</p>
+    </details>
+
+    <details>
+      <summary>3. WebSocket、SSE、长轮询如何选型？</summary>
+      <p>需要双向、高频、低延迟（聊天、对战、协作）选 WebSocket；只需要服务端推（行情、通知、进度）选 SSE，更简单且自带重连；低频、实现受限的场景短轮询即可。</p>
+    </details>
+
+    <details>
+      <summary>4. 为什么需要心跳？浏览器能发 Ping 吗？</summary>
+      <p>心跳用于发现「半开连接」（网络已断但 socket 未触发 close）以及保活，避免被 Nginx 等网关的空闲超时断开。浏览器 JS 只能发应用层消息（如 <code>{"type":"ping"}</code>），不能发送协议层的 Ping 控制帧；服务端发 Ping 时浏览器会自动回 Pong。</p>
+    </details>
+
+    <details>
+      <summary>5. 如何实现断线重连，并保证消息不丢不重？</summary>
+      <p>重连采用指数退避 + 随机抖动，避免服务端同时被大量重连冲击；重连成功后重新鉴权。业务层给消息编号（seq），客户端上报最后收到的 seq，服务端补发缺失消息；客户端按 msgId 做幂等去重，关键操作由服务端确认（ack）。</p>
+    </details>
+
+    <details>
+      <summary>6. 浏览器无法自定义请求头，如何传 token？</summary>
+      <p>常见四种：URL 携带一次性 ticket（换取后立即失效）、通过 <code>Sec-WebSocket-Protocol</code> 子协议传递、同源 Cookie 自动携带、连接建立后第一条消息鉴权。优先一次性 ticket，避免长期 token 进入访问日志。</p>
+    </details>
+
+    <details>
+      <summary>7. 多个标签页如何避免重复建立连接？</summary>
+      <p>用 SharedWorker 承载唯一连接，各标签页通过消息端口转发；或不支持 SharedWorker 时用 BroadcastChannel + localStorage 选主（leader election），只有主标签页建连。</p>
+    </details>
+
+    <details>
+      <summary>8. 为什么 Nginx 下 WebSocket 连接大约 60 秒就断开？</summary>
+      <p>Nginx 的 <code>proxy_read_timeout</code> 默认 60s，期间没有数据传输就会断开。解决方式：把心跳间隔控制在 60s 以内，并配置 <code>proxy_http_version 1.1</code> 与 <code>Upgrade</code> / <code>Connection</code> 透传；必要时调大读超时。</p>
+    </details>
+
+    <details>
+      <summary>9. WebSocket 消息会乱序或重复吗？</summary>
+      <p>单条连接基于 TCP，保证按序、可靠、不重复。乱序与重复只会出现在重连后的续传、多连接切换或服务端并发广播时，因此需要业务层的序号、幂等与最终一致性校验。</p>
+    </details>
+
+    <details>
+      <summary>10. 消息发送过快导致内存上涨怎么办？</summary>
+      <p>用 <code>ws.bufferedAmount</code> 观察发送积压，设置阈值做限流或暂停生产；大消息分片传输并控制压缩；消费端按帧处理，避免单帧过大造成主线程卡顿。</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

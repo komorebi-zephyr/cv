@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tab 切换保留编辑态 · 技术点详解 | 陈伟鹏</title>
+<meta name="description" content="Tab 懒加载子组件切换时保留编辑态的技术详解与相关面试题：编辑态是什么、为什么会丢、keep-alive / 状态提升 / 草稿缓存等做法与取舍。">
+<link rel="icon" href="../cv.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: #2563b0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.page {
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 28px 40px 40px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 14px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1.2em;
+  font-size: .92em;
+  color: #666;
+}
+.back:hover { color: #2563b0; text-decoration: none; }
+
+h1 {
+  margin: 0;
+  font-size: 1.7em;
+  color: #111;
+}
+
+.lead {
+  margin: .2em 0 1.2em;
+  color: #777;
+  font-size: .95em;
+}
+
+.sec { margin-bottom: 1.2em; }
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 .5em;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.sec-title span {
+  flex: none;
+  padding: .42em 1.3em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
+}
+
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+p { margin: .4em 0; }
+ul, ol { margin: .4em 0; padding-left: 1.6em; }
+li { margin: .3em 0; }
+strong { color: #111; }
+
+code {
+  padding: .1em .35em;
+  border-radius: 3px;
+  background: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+}
+
+pre {
+  margin: .6em 0;
+  padding: .8em 1em;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #f6f6f6;
+  line-height: 1.55;
+}
+pre code { padding: 0; background: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: .4em 0;
+  font-size: .95em;
+}
+th, td {
+  padding: .4em .6em;
+  border: 1px solid #e2e2e2;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f6f6f6; color: #111; }
+
+details {
+  margin: .35em 0;
+  padding: .35em 0;
+  border-bottom: 1px solid #eee;
+}
+details:last-child { border-bottom: none; }
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #111;
+}
+details p {
+  margin: .35em 0 .2em;
+  color: #444;
+}
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+  .page { margin: 0; padding: 18px 16px 28px; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <a class="back" href="../index.html">← 返回简历</a>
+
+  <h1>Tab 切换保留编辑态</h1>
+  <p class="lead">懒加载子组件切换时不丢未保存内容 · 简历中用于运营后台架构重构</p>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>一句话理解</span></h2>
+    <p>「编辑态」是用户在表单里已经填写或修改、但还没保存的状态——输入框的值、改过的参数、选中的项、校验提示等。Tab 切换保留编辑态，就是切到别的 Tab 再切回来，这些内容还在，不用重填。</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>为什么会丢</span></h2>
+    <ul>
+      <li>把原来的单页大组件拆成按 Tab 显示的多个子组件后，如果切 Tab 时销毁旧组件、再创建新组件（如 <code>v-if</code> 或动态 <code>component</code> 切换），组件里的表单数据会随实例一起丢失。</li>
+      <li>子组件每次重新创建时如果又去重新请求数据，即使表单值提升到组件外，也可能被接口返回覆盖，看起来就像「编辑丢了」。</li>
+      <li>反过来，如果所有 Tab 都在首屏同时渲染并请求数据，首屏请求数就降不下来，失去了拆分的意义。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>常见做法与取舍</span></h2>
+    <table>
+      <thead>
+        <tr><th>方式</th><th>做法</th><th>注意点</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>keep-alive 缓存组件</td><td>用 <code>&lt;keep-alive&gt;</code> 包住 Tab 子组件，第一次切到才创建，之后切走不销毁、切回直接复用</td><td>与懒加载天然配合（首次按需创建）；注意缓存范围与内存，关闭 Tab 或提交后按需清理</td></tr>
+        <tr><td>v-show 隐藏</td><td>组件常驻，只切换显示状态</td><td>首屏会全部渲染和请求，需额外控制首次渲染时机，否则首屏请求降不下来</td></tr>
+        <tr><td>状态提升 / 全局状态</td><td>表单值放到父组件或 store、Vuex 中，子组件只管展示与触发</td><td>子组件销毁重建也不丢；但请求回来的数据不要覆盖用户已改动的值</td></tr>
+        <tr><td>草稿缓存</td><td>切换或离开前把表单值写入内存 / localStorage，回来时恢复</td><td>适合跨页面或刷新场景；需处理提交、取消时的清理</td></tr>
+      </tbody>
+    </table>
+    <pre><code>&lt;!-- Vue 示意：只渲染当前 Tab，首次访问后缓存实例 --&gt;
+&lt;keep-alive&gt;
+  &lt;component :is="currentTab" v-if="visited[currentTab]" /&gt;
+&lt;/keep-alive&gt;
+
+// 首次切到某个 Tab 才挂载并请求数据，之后切回来直接复用组件与表单状态
+function switchTab(tab) {
+  currentTab.value = tab;
+  visited.value[tab] = true;
+}</code></pre>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>和首屏请求减半的关系</span></h2>
+    <ul>
+      <li>拆分前：单页大组件首屏把各块数据一起请求。</li>
+      <li>拆分后：每个 Tab 的子组件只在第一次被访问时创建并请求自己的数据，首屏只请求当前 Tab 的数据，因此首屏请求数减少。</li>
+      <li>再配合 keep-alive / 状态保留：后续切换不销毁、不重复请求，也不丢已填写内容，兼顾加载速度与编辑体验。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>简历中的应用</span></h2>
+    <ul>
+      <li><strong>平安银行 CMS · 微前端运营后台</strong>：动态表单与架构重构中，将原单页大组件重构为 Tab 懒加载子组件架构，首屏请求减半且切换不丢编辑态。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关面试题</span></h2>
+
+    <details open>
+      <summary>1. 什么是编辑态？和页面状态有什么区别？</summary>
+      <p>编辑态特指用户正在编辑、尚未提交的数据与交互状态：表单字段值、修改过的配置项、展开 / 选中项、校验错误等。它是页面状态的一部分，但需要被单独保护，避免切换或刷新时丢失。</p>
+    </details>
+
+    <details>
+      <summary>2. keep-alive 是怎么工作的？和 v-show 有什么区别？</summary>
+      <p><code>keep-alive</code> 会缓存被包裹组件的实例，切走时不销毁，切回时直接复用并触发生命周期 <code>activated</code> / <code>deactivated</code>；<code>v-show</code> 组件一直存在只是隐藏。两者都能保留组件内状态，但 <code>v-show</code> 若用于多个 Tab 会在首次渲染时全部创建，需要配合懒渲染才能达到首屏减负。</p>
+    </details>
+
+    <details>
+      <summary>3. 用了 keep-alive 后，如何避免切回 Tab 时重新请求把编辑内容覆盖？</summary>
+      <p>数据请求只在首次挂载时做；切回时走 <code>activated</code> 按需刷新，并在表单已修改时跳过覆盖或提示用户；或者把表单数据与远端数据分开存放，用户改动存在独立的草稿对象里。</p>
+    </details>
+
+    <details>
+      <summary>4. 拆分 Tab 懒加载为什么能减少首屏请求？</summary>
+      <p>每个 Tab 子组件只负责自己的数据，首屏只渲染并请求当前可见 Tab；其他 Tab 在第一次切换时才创建和请求，所以首屏并发请求数量减少、首屏更快。</p>
+    </details>
+
+    <details>
+      <summary>5. 保留编辑态会带来什么代价？</summary>
+      <p>缓存组件与表单数据会占用内存；数据可能变旧，需要决定何时刷新；用户可能忘记自己改过内容，需要保存 / 取消的明确提示。数据量大或 Tab 较多时，可只缓存正在编辑的 Tab，其他 Tab 不缓存。</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

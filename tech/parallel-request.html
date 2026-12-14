@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>首屏并发请求与空态引导 · 技术点详解 | 陈伟鹏</title>
+<meta name="description" content="首屏接口并发与空态引导技术详解及相关面试题：串行与并发的耗时差异、Promise.all 与 allSettled、骨架屏与空态引导。">
+<link rel="icon" href="../cv.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: #2563b0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.page {
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 28px 40px 40px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 14px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1.2em;
+  font-size: .92em;
+  color: #666;
+}
+.back:hover { color: #2563b0; text-decoration: none; }
+
+h1 {
+  margin: 0;
+  font-size: 1.7em;
+  color: #111;
+}
+
+.lead {
+  margin: .2em 0 1.2em;
+  color: #777;
+  font-size: .95em;
+}
+
+.sec { margin-bottom: 1.2em; }
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 .5em;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.sec-title span {
+  flex: none;
+  padding: .42em 1.3em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
+}
+
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+p { margin: .4em 0; }
+ul, ol { margin: .4em 0; padding-left: 1.6em; }
+li { margin: .3em 0; }
+strong { color: #111; }
+
+code {
+  padding: .1em .35em;
+  border-radius: 3px;
+  background: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+}
+
+pre {
+  margin: .6em 0;
+  padding: .8em 1em;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #f6f6f6;
+  line-height: 1.55;
+}
+pre code { padding: 0; background: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: .4em 0;
+  font-size: .95em;
+}
+th, td {
+  padding: .4em .6em;
+  border: 1px solid #e2e2e2;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f6f6f6; color: #111; }
+
+details {
+  margin: .35em 0;
+  padding: .35em 0;
+  border-bottom: 1px solid #eee;
+}
+details:last-child { border-bottom: none; }
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #111;
+}
+details p {
+  margin: .35em 0 .2em;
+  color: #444;
+}
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+  .page { margin: 0; padding: 18px 16px 28px; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <a class="back" href="../index.html">← 返回简历</a>
+
+  <h1>首屏并发请求与空态引导</h1>
+  <p class="lead">降低首屏串行等待 · 简历中用于首屏加载优化</p>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>一句话理解</span></h2>
+    <p>首屏要用的多个接口<strong>同时发请求</strong>，总耗时从「各自耗时相加」变成「取最慢的那个」；数据还没回来或为空时，用<strong>占位 / 骨架 / 引导文案</strong>代替白屏，让等待不显得像卡死。</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>什么是串行等待</span></h2>
+    <ul>
+      <li>首屏往往需要不止一份数据：例如用户信息、金刚区配置、列表数据等。</li>
+      <li>如果写成「先 <code>await</code> 第一个接口，拿到结果后再请求第二个」，两段耗时前后叠加（约等于两个接口耗时之和），首屏一直白屏或转圈。</li>
+      <li>两个接口之间没有先后依赖时，串行等待完全是浪费。</li>
+    </ul>
+    <table>
+      <thead>
+        <tr><th>方式</th><th>写法</th><th>总耗时（假设两个接口各 300ms）</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>串行</td><td>先 await A，再 await B</td><td>约 600ms</td></tr>
+        <tr><td>并发</td><td>同时发出 A、B，一起等待</td><td>约 300ms（取决于较慢的那个）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>双接口并发怎么做</span></h2>
+    <pre><code>// 同时发起，一起等待
+const [user, config] = await Promise.all([
+  fetchUser(),
+  fetchKingKongConfig(),
+]);
+
+// 部分接口允许失败时，用 allSettled 各自兜底
+const results = await Promise.allSettled([
+  fetchUser(),
+  fetchKingKongConfig(),
+]);
+results.forEach((r) =&gt; {
+  if (r.status === 'fulfilled') useData(r.value);
+  else fallback(); // 单个失败不影响其余数据展示
+});</code></pre>
+    <ul>
+      <li><code>Promise.all</code>：任一失败整体 reject，适合缺一不可的核心数据。</li>
+      <li><code>Promise.allSettled</code>：等全部结束并逐个看成功 / 失败，适合单个接口挂了也不该拖垮首屏的场景。</li>
+      <li>在 React 中可配合组件级请求 / 缓存（如 TanStack Query 的并行查询）让多个请求同时触发。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>空态引导</span></h2>
+    <ul>
+      <li><strong>加载中</strong>：用骨架屏或占位块先撑出页面结构，用户提前看到布局，而不是整页白屏或只有一个转圈。</li>
+      <li><strong>数据为空</strong>：没有数据时给出说明和下一步入口（如「暂无记录，去逛逛」），不留下空白区域让用户以为页面坏了。</li>
+      <li><strong>接口失败</strong>：给出错误提示与重试按钮，和空数据区分开，避免把失败显示成「暂无数据」。</li>
+      <li>空态只是体验层的缓冲，不替代数据本身；数据返回后正常替换占位内容。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>注意点</span></h2>
+    <ul>
+      <li>只合并<strong>互不依赖</strong>的请求；存在先后依赖（如先用 token 换票据再请求列表）的接口不能强行并发。</li>
+      <li>一个请求失败时要处理局部降级，别因为一个次要接口导致整个首屏报错。</li>
+      <li>骨架屏结构尽量贴近真实内容，减少数据回来时的跳动。</li>
+      <li>接口本身才是大头：并发解决的是等待方式，减少串行跳数；要再快还得看接口合并、缓存或服务端渲染等手段。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>简历中的应用</span></h2>
+    <ul>
+      <li><strong>平安银行 App · 多端前端</strong>：性能、配置化与兼容性中，采用双接口并发配合空态引导降低首屏串行等待。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关面试题</span></h2>
+
+    <details open>
+      <summary>1. 首屏请求优化有哪些常见手段？</summary>
+      <p>无依赖的接口并发（Promise.all / allSettled）、按优先级分批加载（首屏关键接口先发，次要接口延后）、接口合并、缓存与预请求、骨架屏与空态引导改善等待感受。</p>
+    </details>
+
+    <details>
+      <summary>2. Promise.all 和 Promise.allSettled 怎么选？</summary>
+      <p><code>Promise.all</code> 任一失败即整体失败，适合核心数据缺一不可；<code>Promise.allSettled</code> 等所有请求结束并返回每个的成功 / 失败状态，适合允许部分降级的首屏，个别接口失败时仍展示其余内容。</p>
+    </details>
+
+    <details>
+      <summary>3. 什么是空态？空态、加载态、错误态怎么区分？</summary>
+      <p>空态是请求成功但没有数据时展示的说明与引导；加载态是数据还在路上的占位（骨架屏 / loading）；错误态是请求失败时的提示与重试入口。三者视觉和信息要区分，避免把失败或加载中显示成「暂无数据」。</p>
+    </details>
+
+    <details>
+      <summary>4. 并发请求一定比串行快吗？有什么前提？</summary>
+      <p>只有互不依赖的请求才能并发；存在数据依赖的接口必须串行。此外浏览器同域并发连接数有限，请求过多时部分会排队，需要控制首屏请求数量、分优先级。</p>
+    </details>
+
+    <details>
+      <summary>5. 并发请求里某个接口失败了，页面应该怎么处理？</summary>
+      <p>区分核心与次要接口：核心失败给出错误态与重试；次要失败走局部降级或默认值，其余已成功的数据照常展示。用 allSettled 逐个处理结果，避免一个失败拖垮整页。</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

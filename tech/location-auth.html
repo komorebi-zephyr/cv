@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>定位授权三轮演进 · 技术点详解 | 陈伟鹏</title>
+<meta name="description" content="小程序与 H5 定位授权三轮方案演进详解及相关面试题：授权页回跳、Web 定位与 WGS-84 到 GCJ-02 坐标纠偏、localStorage 缓存。">
+<link rel="icon" href="../cv.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: #2563b0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.page {
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 28px 40px 40px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 14px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1.2em;
+  font-size: .92em;
+  color: #666;
+}
+.back:hover { color: #2563b0; text-decoration: none; }
+
+h1 {
+  margin: 0;
+  font-size: 1.7em;
+  color: #111;
+}
+
+.lead {
+  margin: .2em 0 1.2em;
+  color: #777;
+  font-size: .95em;
+}
+
+.sec { margin-bottom: 1.2em; }
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 .5em;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.sec-title span {
+  flex: none;
+  padding: .42em 1.3em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
+}
+
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+p { margin: .4em 0; }
+ul, ol { margin: .4em 0; padding-left: 1.6em; }
+li { margin: .3em 0; }
+strong { color: #111; }
+
+code {
+  padding: .1em .35em;
+  border-radius: 3px;
+  background: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+}
+
+pre {
+  margin: .6em 0;
+  padding: .8em 1em;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #f6f6f6;
+  line-height: 1.55;
+}
+pre code { padding: 0; background: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: .4em 0;
+  font-size: .95em;
+}
+th, td {
+  padding: .4em .6em;
+  border: 1px solid #e2e2e2;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f6f6f6; color: #111; }
+
+details {
+  margin: .35em 0;
+  padding: .35em 0;
+  border-bottom: 1px solid #eee;
+}
+details:last-child { border-bottom: none; }
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #111;
+}
+details p {
+  margin: .35em 0 .2em;
+  color: #444;
+}
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+  .page { margin: 0; padding: 18px 16px 28px; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <a class="back" href="../index.html">← 返回简历</a>
+
+  <h1>定位授权三轮演进</h1>
+  <p class="lead">授权页回跳 / Web 定位 + 坐标纠偏 / 本地缓存 · 简历中用于小程序与 H5 定位</p>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>一句话理解</span></h2>
+    <p>小程序与 H5 获取用户定位的限制不同，一套做法打通不了两端。三轮演进依次解决了「怎么拿到授权」「拿到的坐标怎么在国内地图上落准」「怎么不重复授权」，最终形成可复用的定位授权方案。</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>问题背景</span></h2>
+    <ul>
+      <li><strong>授权限制</strong>：小程序与 H5 拉起定位授权的 API 和限制不同，部分容器内直接请求授权会被拒或拿不到结果。</li>
+      <li><strong>坐标系不同</strong>：设备 / Web 定位返回的是 GPS 原始坐标（WGS-84），而国内地图使用国测局坐标（GCJ-02，百度地图另有 BD-09），不转换直接标记会偏移几百米。</li>
+      <li><strong>重复授权</strong>：每次进入页面都重新发起授权，体验差且用户可能拒绝，需要记住上次结果。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>三轮方案演进</span></h2>
+    <table>
+      <thead>
+        <tr><th>轮次</th><th>做法</th><th>解决什么</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>① 授权页回跳</td><td>先跳到专门的授权页完成定位授权，授权成功后携带结果回跳到原业务页继续流程</td><td>容器内直接请求授权受限、拿不到授权的问题</td></tr>
+        <tr><td>② Web 定位 + 坐标纠偏</td><td>H5 改用浏览器 Web 定位 API 获取坐标，再把 WGS-84 坐标自研转换成 GCJ-02</td><td>H5 无法直接使用原生定位；原始坐标在国内地图上偏移</td></tr>
+        <tr><td>③ 本地缓存</td><td>把授权结果与坐标写入 localStorage，进入或回跳后优先读缓存</td><td>避免每次进入重复授权、重复定位</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>实现示意</span></h2>
+    <pre><code>// ① 授权页回跳：带来源地址去授权，成功后回跳
+location.href = `/auth/location?redirect=${encodeURIComponent(location.href)}`;
+// 授权页完成后
+// location.replace(decodeURIComponent(redirect));
+
+// ② Web 定位 + 坐标纠偏
+navigator.geolocation.getCurrentPosition((pos) =&gt; {
+  const { latitude, longitude } = pos.coords;       // WGS-84
+  const [lng, lat] = wgs84ToGcj02(longitude, latitude); // 纠偏为 GCJ-02
+  saveLocation({ lng, lat });
+});
+
+// ③ 本地缓存：优先读缓存，没有再定位
+function getLocation() {
+  const cached = localStorage.getItem('userLocation');
+  if (cached) return JSON.parse(cached);
+  return requestLocationAndCache();
+}</code></pre>
+    <ul>
+      <li>坐标纠偏使用公开的偏移算法（GCJ-02 加密偏移），封装成独立的坐标转换工具供多处复用。</li>
+      <li>缓存建议带时间戳，可按业务设置有效期；定位权限被拒或缓存过期时再走授权 / 定位流程。</li>
+      <li>百度地图等 SDK 有各自的坐标要求（如 BD-09），在工具里按目标地图选对应转换，避免各处硬编码。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>简历中的应用</span></h2>
+    <ul>
+      <li><strong>平安银行 App · 多端前端</strong>：小程序 / H5 定位授权历经三轮方案演进（授权页回跳 / Web 定位 + 坐标纠偏 / 本地缓存）；百度地图 SDK 重构为幂等 Promise 单例加载；沉淀坐标转换工具、破图兜底组件与全链路埋点。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关面试题</span></h2>
+
+    <details open>
+      <summary>1. 什么是 WGS-84、GCJ-02、BD-09？为什么要做坐标纠偏？</summary>
+      <p>WGS-84 是 GPS 原始坐标系；GCJ-02 是国内地图通用的加密坐标系（国测局坐标）；BD-09 是百度地图在 GCJ-02 基础上二次偏移的坐标系。设备定位返回 WGS-84，直接标注在国内地图上会偏移几百米，需要转换到目标地图使用的坐标系。</p>
+    </details>
+
+    <details>
+      <summary>2. H5 定位有哪些方式？各自限制是什么？</summary>
+      <p>浏览器 <code>navigator.geolocation</code>（Web 定位 API）需要用户授权且依赖网络 / GPS，部分容器或非 HTTPS 环境不可用；还可以通过 JSBridge 调用原生定位或使用地图 SDK 的定位能力。实际项目常做降级链：原生定位 → Web 定位 → 手动选择位置。</p>
+    </details>
+
+    <details>
+      <summary>3. 什么是授权页回跳？为什么需要它？</summary>
+      <p>把授权动作放到独立授权页完成，成功后带上结果回跳原页面。它可以绕开部分容器内直接拉起授权受限的问题，也让授权逻辑集中一处；需要把来源地址编码进参数，并注意回跳地址只允许站内路径。</p>
+    </details>
+
+    <details>
+      <summary>4. 定位结果缓存要注意什么？</summary>
+      <p>缓存坐标与授权结果并带时间戳，设置有效期，过期后重新定位；用户清除缓存或拒绝授权时重新走授权流程；缓存的是用户位置，属于敏感信息，只存必要字段，不随日志或埋点明文上报。</p>
+    </details>
+
+    <details>
+      <summary>5. 三轮方案是如何逐步演进的？</summary>
+      <p>第一轮解决「能不能拿到授权」（授权页回跳）；第二轮解决「H5 怎么定位以及坐标准不准」（Web 定位 API + WGS-84 转 GCJ-02 纠偏）；第三轮解决「体验和重复请求」（localStorage 缓存授权结果与坐标）。每一轮都是在前一轮基础上补短板。</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

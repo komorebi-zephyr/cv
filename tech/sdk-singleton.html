@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDK 幂等 Promise 单例加载 · 技术点详解 | 陈伟鹏</title>
+<meta name="description" content="SDK 幂等 Promise 单例加载技术详解及相关面试题：重复加载与时序问题、单例 Promise 写法、失败重试与并发复用。">
+<link rel="icon" href="../cv.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: #2563b0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.page {
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 28px 40px 40px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 14px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1.2em;
+  font-size: .92em;
+  color: #666;
+}
+.back:hover { color: #2563b0; text-decoration: none; }
+
+h1 {
+  margin: 0;
+  font-size: 1.7em;
+  color: #111;
+}
+
+.lead {
+  margin: .2em 0 1.2em;
+  color: #777;
+  font-size: .95em;
+}
+
+.sec { margin-bottom: 1.2em; }
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 .5em;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.sec-title span {
+  flex: none;
+  padding: .42em 1.3em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
+}
+
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+p { margin: .4em 0; }
+ul, ol { margin: .4em 0; padding-left: 1.6em; }
+li { margin: .3em 0; }
+strong { color: #111; }
+
+code {
+  padding: .1em .35em;
+  border-radius: 3px;
+  background: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+}
+
+pre {
+  margin: .6em 0;
+  padding: .8em 1em;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #f6f6f6;
+  line-height: 1.55;
+}
+pre code { padding: 0; background: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: .4em 0;
+  font-size: .95em;
+}
+th, td {
+  padding: .4em .6em;
+  border: 1px solid #e2e2e2;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f6f6f6; color: #111; }
+
+details {
+  margin: .35em 0;
+  padding: .35em 0;
+  border-bottom: 1px solid #eee;
+}
+details:last-child { border-bottom: none; }
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #111;
+}
+details p {
+  margin: .35em 0 .2em;
+  color: #444;
+}
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+  .page { margin: 0; padding: 18px 16px 28px; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <a class="back" href="../index.html">← 返回简历</a>
+
+  <h1>SDK 幂等 Promise 单例加载</h1>
+  <p class="lead">全局只加载一次、多处调用共用同一个 Promise · 简历中用于百度地图 SDK 治理</p>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>一句话理解</span></h2>
+    <p>把外部 SDK 的异步加载封装成一个<strong>全局唯一的 Promise</strong>：第一次调用时真正去加载并保存这个 Promise，后续无论多少处调用都直接返回同一个 Promise；加载成功后直接拿到 SDK，加载进行中则一起等，不会重复加载或重复初始化。</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>原来的问题</span></h2>
+    <ul>
+      <li><strong>重复加载</strong>：多个页面 / 组件各自插入 <code>&lt;script&gt;</code> 加载 SDK，产生重复请求，甚至同一 SDK 被初始化多次。</li>
+      <li><strong>时序错乱</strong>：SDK 是异步加载的，有的代码还没等加载完成就调用 <code>new BMap.Map()</code>，导致首次进入空白、偶发报错等线上问题。</li>
+      <li><strong>回调只触发一次</strong>：基于 <code>jsonp</code> callback 或 onload 回调的加载方式，后注册的调用方拿不到通知，需要各自判断「加载完没有」。</li>
+      <li>百度地图 JS SDK 还需要 <code>ak</code>、回调函数名等参数，散落在各处难以统一维护。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>怎么做</span></h2>
+    <pre><code>let loadPromise = null;
+
+function loadBMap() {
+  if (loadPromise) return loadPromise;   // 已加载 / 加载中：直接复用
+
+  loadPromise = new Promise((resolve, reject) =&gt; {
+    if (window.BMap) return resolve(window.BMap);
+
+    const script = document.createElement('script');
+    script.src = 'https://api.map.baidu.com/api?v=3.0&amp;ak=YOUR_AK';
+    script.onload = () =&gt; resolve(window.BMap);
+    script.onerror = (err) =&gt; {
+      loadPromise = null;                // 失败后清空，允许下次重试
+      reject(err);
+    };
+    document.head.appendChild(script);
+  });
+
+  return loadPromise;
+}
+
+// 调用方：等 SDK 就绪再初始化地图
+const BMap = await loadBMap();
+const map = new BMap.Map('map');</code></pre>
+    <ul>
+      <li><strong>单例</strong>：<code>loadPromise</code> 模块级变量保存唯一实例，只创建一次。</li>
+      <li><strong>Promise 化</strong>：调用方统一用 <code>await</code> / <code>.then</code>，不用再关心 SDK 此刻是否加载完成。</li>
+      <li><strong>幂等</strong>：多次调用返回同一个 Promise，结果一致；加载失败时重置为 <code>null</code>，下次调用可以重新尝试。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>注意点</span></h2>
+    <ul>
+      <li>加载失败后必须重置缓存，否则失败结果会被永远复用，页面再也恢复不了。</li>
+      <li>组件卸载后调用方仍可能拿到 Promise 结果，更新状态前要判断组件是否还在，或在调用链里处理取消。</li>
+      <li>SDK 版本、<code>ak</code> 等配置集中在加载函数里，不在业务代码里散写。</li>
+      <li>页面已有 SDK（如宿主注入 <code>window.BMap</code>）时直接 resolve，不重复插入脚本。</li>
+      <li>如果 SDK 支持按模块加载（如百度地图的附加库），确认依赖库都就绪后再 resolve，避免「主对象有了、子模块还没加载」。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>简历中的应用</span></h2>
+    <ul>
+      <li><strong>平安银行 App · 多端前端</strong>：将百度地图 SDK 重构为幂等 Promise 单例加载，消除时序类线上问题；沉淀坐标转换工具、破图兜底组件与全链路埋点。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关面试题</span></h2>
+
+    <details open>
+      <summary>1. 什么是「幂等」？这里的幂等指什么？</summary>
+      <p>幂等指同一操作执行一次和执行多次的效果相同。这里指多次调用 <code>loadBMap()</code>，无论调用几次都只真正加载一次 SDK，返回同一个 Promise 和同一个结果，不会重复插入脚本或重复初始化。</p>
+    </details>
+
+    <details>
+      <summary>2. 为什么要用 Promise 单例，而不是普通回调或全局变量标记？</summary>
+      <p>全局布尔标记只能表示「已加载」，无法通知正在等待的多个调用方，也处理不好失败重试；Promise 单例把「加载中」和「加载完成」统一成一个可等待对象，多个调用方共享同一结果，代码也更自然。</p>
+    </details>
+
+    <details>
+      <summary>3. 多个组件同时调用加载函数，会发几次请求？</summary>
+      <p>一次。第一次调用创建 Promise 并赋值给 <code>loadPromise</code>，后续调用直接返回同一个 Promise，大家等待的是同一次加载；加载完成后 <code>resolve</code> 的值会传给所有 <code>await</code> 方。</p>
+    </details>
+
+    <details>
+      <summary>4. 加载失败了怎么办？</summary>
+      <p>在 <code>onerror</code> 中把 <code>loadPromise</code> 重置为 <code>null</code> 并 reject，调用方走错误提示或重试；下次调用会重新发起加载。注意避免多个调用方各自触发多次重试，可以在调用方做防抖或统一重试入口。</p>
+    </details>
+
+    <details>
+      <summary>5. 动态加载脚本还有哪些常见问题？</summary>
+      <p>重复插入脚本、时序不可控、超时无反馈、CSP 限制、脚本加载成功但初始化失败、多个库依赖顺序等。单例 Promise 解决重复与时序；超时可用 <code>setTimeout</code> 主动 reject；依赖库可在 resolve 前确认全部就绪。</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

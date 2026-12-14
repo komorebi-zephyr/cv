@@ -28,6 +28,9 @@ body {
 a { color: inherit; text-decoration: none; }
 a:hover { text-decoration: underline; }
 
+.tech { color: #2563b0; border-bottom: 1px dotted rgba(37, 99, 176, .5); }
+.tech:hover { border-bottom-style: solid; text-decoration: none; }
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -182,6 +185,7 @@ li::marker { color: #333; font-variant-numeric: tabular-nums; }
 
   .sec-title, .project h3 { break-after: avoid; }
   li, .row3, .info { break-inside: avoid; }
+  .tech { color: inherit; border-bottom: none; }
 }
 </style>
 </head>
@@ -238,7 +242,7 @@ li::marker { color: #333; font-variant-numeric: tabular-nums; }
     <div class="body work">
       <div class="row3">
         <span class="date">2026-09 ~ 至今</span>
-        <span class="org">某股份制银行（外派）</span>
+        <span class="org">迈思信息技术有限公司</span>
         <span class="role">前端开发工程师</span>
       </div>
       <div class="row3">
@@ -259,34 +263,34 @@ li::marker { color: #333; font-variant-numeric: tabular-nums; }
     <div class="body">
 
       <article class="project">
-        <h3>某银行 App · 多端前端<span class="stack">React 17 / React Native / TypeScript / MobX / Taro / 自研跨端框架 / react-native-svg / Webpack</span></h3>
-        <p><b>项目描述：</b>外派期间在同一项目组内并行参与获客、财富管理、代理人名片等模块，基于公司自研跨端框架与 React Native + H5 monorepo，一套代码运行于 Web / 微信小程序 / RN。</p>
+        <h3>平安银行 App · 多端前端<span class="stack">React 17 / React Native / TypeScript / MobX / Taro / 自研跨端框架 / react-native-svg / Webpack</span></h3>
+        <p><b>项目描述：</b>在同一项目组内并行参与获客、财富管理、代理人名片等模块，基于公司自研跨端框架与 React Native + H5 monorepo，一套代码运行于 Web / 微信小程序 / RN。</p>
         <p><b>项目职责：</b></p>
         <ol>
-          <li>银行卡绑定 / 解绑 H5 化（唯一负责人）：设计「接口层 / 编排层 / 交互注入层」三层架构与 TS 可辨识联合结果流，编排逻辑零 React 依赖；打通加密、设备指纹、短信、人脸审核兜底全链路。</li>
+          <li>银行卡绑定 / 解绑 H5 化（唯一负责人）：把流程拆成接口、编排、交互三层，用 TypeScript 类型明确区分各种处理结果，<a class="tech" href="tech/three-layer.html" target="_blank" rel="noopener">核心流程不依赖 React</a>；</li>
           <li>获客名片页从 0 到 1：基于状态机编排（Page / View 分层）开发顾问卡片、二维码卡片、步骤指引等组件，实现三端视觉还原；设计登录态 / 游客态分流（游客 UUID 持久化）与多容器跳转策略（原生桥 / 直跳 / 降级）。</li>
-          <li>框架级问题攻坚：解决游客被鉴权链强制重定向问题，保障「投放 → 名片页 → 加微」获客链路；自研本地跨域代理解决联调痛点。</li>
-          <li>生命周期与状态一致性：解决跳出协议页返回后状态与倒计时丢失问题，采用哨兵标记 + 时间戳反算 + 双事件监听 + useRef 消除闭包陷阱，历经 4 轮迭代收敛；无回调场景改用返回后反查列表判定成败。</li>
-          <li>性能、配置化与兼容性：金刚区迁移 PxAdapter 实现 13 项样式后台下发（运营改版零前端发版）；双接口并发 + 空态引导降低首屏串行等待；修复 H5 标题空白、卡号被清空等 7 项兼容缺陷。</li>
-          <li>定位授权与 SDK 治理：小程序 / H5 定位授权历经三轮方案演进（授权页回跳 / WGS-84 到 GCJ-02 坐标纠偏 + 本地缓存）；百度地图 SDK 重构为幂等 Promise 单例加载；沉淀坐标转换工具、破图兜底组件与全链路埋点。</li>
+          <li>框架级问题攻坚：<a class="tech" href="tech/auth-chain.html" target="_blank" rel="noopener">解决游客被鉴权链强制重定向问题</a>，保障「投放 → 名片页 → 加微」获客链路；自研本地跨域代理解决联调痛点。</li>
+          <li>生命周期与状态一致性：解决跳出协议页返回后状态与倒计时丢失问题，采用<a class="tech" href="tech/sentinel-mark.html" target="_blank" rel="noopener">哨兵标记</a> + <a class="tech" href="tech/timestamp-recalc.html" target="_blank" rel="noopener">时间戳反算</a> + <a class="tech" href="tech/dual-event.html" target="_blank" rel="noopener">双事件监听</a> + <a class="tech" href="tech/useref-closure.html" target="_blank" rel="noopener">useRef 消除闭包陷阱</a>，历经 4 轮迭代收敛；无回调场景改用返回后反查列表判定成败。</li>
+          <li>性能、配置化与兼容性：金刚区迁移 PxAdapter 实现 13 项样式后台下发（运营改版零前端发版）；<a class="tech" href="tech/parallel-request.html" target="_blank" rel="noopener">双接口并发 + 空态引导降低首屏串行等待</a>；修复 H5 标题空白、卡号被清空等 7 项兼容缺陷。</li>
+          <li>定位授权与 SDK 治理：小程序 / H5 定位授权历经三轮方案演进（<a class="tech" href="tech/location-auth.html" target="_blank" rel="noopener">授权页回跳 / Web 定位 + 坐标纠偏 / 本地缓存</a>）；<a class="tech" href="tech/sdk-singleton.html" target="_blank" rel="noopener">百度地图 SDK 重构为幂等 Promise 单例加载</a>；破图兜底组件与全链路埋点。</li>
         </ol>
       </article>
 
       <article class="project">
-        <h3>某银行 CMS · 微前端运营后台<span class="stack">Vue 2 / Vue Router / Vuex / Element UI / single-spa / ECharts / Webpack / Sass</span></h3>
+        <h3>平安银行 CMS · 微前端运营后台<span class="stack">Vue 2 / Vue Router / Vuex / Element UI / single-spa / ECharts / Webpack / Sass</span></h3>
         <p><b>项目描述：</b>single-spa 微前端架构的企业级运营后台（188 个页面的子应用），支持子应用独立发版与多环境切换；为运营提供线索推送模板、策略配置与财富管理后台能力，将依赖研发改代码的规则转为可视化自助配置，启停即时生效。</p>
         <p><b>项目职责：</b></p>
         <ol>
           <li>风控自助化：新增风控状态列与高危操作拦截（状态驱动禁用 + 二次确认 + 上下文刷新）；修复全局 Axios 拦截器成功判定死代码，统一提示出口，使风控误命中从跨团队工单转为运营自助解除。</li>
-          <li>动态表单与架构重构：独立开发多策略组嵌套动态表单、参数配置等新菜单；将原单页大组件重构为 Tab 懒加载子组件架构，首屏请求减半且切换不丢编辑态。</li>
-          <li>交互缺陷攻关：Element remote select 全量预拉与合并回填；以单向绑定 + 数据推导解决开关失败回滚；处理双异步源竞态、0 假值吞没等状态一致性缺陷。</li>
-          <li>接口防腐层：适配层收口 URL、字段名、错误码至单文件，响应信封大小写归一，降低后端契约变更带来的维护成本。</li>
-          <li>模板下载重构：改用 process.env.BASE_URL 实现子应用自托管，解决路径漂移与硬编码问题，兼容中文文件名同源下载，形成 20+ 页面复用范式。</li>
+          <li>动态表单与架构重构：独立开发多策略组嵌套动态表单、参数配置等新菜单；将原单页大组件重构为 Tab 懒加载子组件架构，首屏请求减半且切换<a class="tech" href="tech/tab-keep-state.html" target="_blank" rel="noopener">不丢编辑态</a>。</li>
+          <li>交互缺陷攻关：<a class="tech" href="tech/state-consistency.html#remote-select" target="_blank" rel="noopener">Element remote select 全量预拉与合并回填</a>；以<a class="tech" href="tech/state-consistency.html#switch" target="_blank" rel="noopener">单向绑定 + 数据推导</a>解决开关失败回滚；处理<a class="tech" href="tech/state-consistency.html#race" target="_blank" rel="noopener">双异步源竞态</a>、<a class="tech" href="tech/state-consistency.html#falsy" target="_blank" rel="noopener">0 假值吞没</a>等状态一致性缺陷。</li>
+          <li><a class="tech" href="tech/api-adapter.html" target="_blank" rel="noopener">接口防腐层</a>：适配层收口 URL、字段名、错误码至单文件，响应信封大小写归一，降低后端契约变更带来的维护成本。</li>
+          <li><a class="tech" href="tech/template-download.html" target="_blank" rel="noopener">模板下载重构</a>：改用 process.env.BASE_URL 实现子应用自托管，解决路径漂移与硬编码问题，兼容中文文件名同源下载，形成 20+ 页面复用范式。</li>
         </ol>
       </article>
 
       <article class="project">
-        <h3>欢歌 APP<span class="stack">Vue2 / Vue3 + Webpack / Vite + TS + WebSocket + SVGA / VAP + JSBridge + Swiper + html2canvas</span></h3>
+        <h3>欢歌 APP<span class="stack">Vue2 / Vue3 + Webpack / Vite + TS + <a class="tech" href="tech/websocket.html" target="_blank" rel="noopener">WebSocket</a> + SVGA / VAP + JSBridge + Swiper + html2canvas</span></h3>
         <p><b>项目描述：</b>海外社交娱乐产品，覆盖台湾及东南亚市场，负责产品 H5 活动开发，参与需求评审、技术方案设计、核心模块开发及 Code Review，累计参与开发 50+ 运营活动。</p>
         <p><b>项目职责：</b></p>
         <ol>

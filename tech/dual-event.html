@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>双事件监听 · 技术点详解 | 陈伟鹏</title>
+<meta name="description" content="双事件监听技术详解与相关面试题：visibilitychange 与 pageshow、为什么只监听一个会漏、回调幂等与清理。">
+<link rel="icon" href="../cv.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: #2563b0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.page {
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 28px 40px 40px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 14px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1.2em;
+  font-size: .92em;
+  color: #666;
+}
+.back:hover { color: #2563b0; text-decoration: none; }
+
+h1 {
+  margin: 0;
+  font-size: 1.7em;
+  color: #111;
+}
+
+.lead {
+  margin: .2em 0 1.2em;
+  color: #777;
+  font-size: .95em;
+}
+
+.sec { margin-bottom: 1.2em; }
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 .5em;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.sec-title span {
+  flex: none;
+  padding: .42em 1.3em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
+}
+
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+p { margin: .4em 0; }
+ul, ol { margin: .4em 0; padding-left: 1.6em; }
+li { margin: .3em 0; }
+strong { color: #111; }
+
+code {
+  padding: .1em .35em;
+  border-radius: 3px;
+  background: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+}
+
+pre {
+  margin: .6em 0;
+  padding: .8em 1em;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #f6f6f6;
+  line-height: 1.55;
+}
+pre code { padding: 0; background: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: .4em 0;
+  font-size: .95em;
+}
+th, td {
+  padding: .4em .6em;
+  border: 1px solid #e2e2e2;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f6f6f6; color: #111; }
+
+details {
+  margin: .35em 0;
+  padding: .35em 0;
+  border-bottom: 1px solid #eee;
+}
+details:last-child { border-bottom: none; }
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #111;
+}
+details p {
+  margin: .35em 0 .2em;
+  color: #444;
+}
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+  .page { margin: 0; padding: 18px 16px 28px; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <a class="back" href="../index.html">← 返回简历</a>
+
+  <h1>双事件监听</h1>
+  <p class="lead">用两个互补事件捕捉「页面回来了」 · 生命周期与状态一致性方案之一</p>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>一句话理解</span></h2>
+    <p>同时监听两个互补的「页面重新可见 / 重新加载」事件，任一触发时都执行恢复逻辑；这样不管宿主或浏览器触发的是哪一个，都不会漏掉返回时机。</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>为什么只监听一个事件会漏</span></h2>
+    <table>
+      <thead>
+        <tr><th>事件</th><th>触发时机</th><th>单独使用的问题</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>visibilitychange</code></td><td>页面在可见 / 隐藏之间切换（切后台、锁屏、跳走再回来、切换标签页）</td><td>页面被销毁重建或从 bfcache 恢复时不一定触发，或触发时机与预期不同</td></tr>
+        <tr><td><code>pageshow</code></td><td>页面加载完成，包括从往返缓存（bfcache）恢复</td><td>只在页面显示时触发一次，停留在同一页面从原生页返回（页面未卸载）时不触发</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>不同 App 容器、不同系统内核对 WebView 的挂起和恢复方式不一样：有时页面只是被隐藏后恢复可见，有时页面被销毁后重新加载，还有时是从 bfcache 恢复。</li>
+      <li>只监听 <code>visibilitychange</code> 可能漏掉重建的场景；只监听 <code>pageshow</code> 则覆盖不到「页面没卸载、只是从原生页回来」的场景。</li>
+      <li>两个一起监听，覆盖「可见性变化」与「页面加载 / bfcache 恢复」两类返回路径。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>怎么做</span></h2>
+    <pre><code>// 返回恢复逻辑做成幂等：重复触发不产生副作用
+let resumed = false;
+function onPageBack() {
+  if (document.visibilityState === 'hidden') return; // 只处理"回来"
+  if (resumed) return;
+  resumed = true;
+  resumeFlow();   // 读哨兵标记、按截止时间重算倒计时
+}
+
+document.addEventListener('visibilitychange', onPageBack);
+window.addEventListener('pageshow', onPageBack);
+
+// 监听要成对移除
+// document.removeEventListener('visibilitychange', onPageBack);
+// window.removeEventListener('pageshow', onPageBack);</code></pre>
+    <ul>
+      <li><code>visibilitychange</code> 挂在 <code>document</code> 上，判断 <code>document.visibilityState === 'visible'</code> 才是「回来」。</li>
+      <li><code>pageshow</code> 挂在 <code>window</code> 上，<code>event.persisted</code> 为 <code>true</code> 表示来自 bfcache 的恢复。</li>
+      <li>回调必须幂等或防抖：两个事件可能先后触发，恢复逻辑只执行一次，避免重复请求、重复重置。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>注意点</span></h2>
+    <ul>
+      <li>在 React 中放在 <code>useEffect</code> 里注册，返回清理函数里移除监听，且函数引用要对应，否则移除不掉。</li>
+      <li>不要只靠事件判断成功：事件只说明「页面回来了」，结果仍需读标记或反查接口确认。</li>
+      <li>可以在恢复时先校验哨兵标记是否有效，再看是否需要重算倒计时，避免每次切标签页都触发整条流程。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关技术点</span></h2>
+    <ul>
+      <li><a href="sentinel-mark.html">哨兵标记</a>：返回后知道刚才处于哪一步。</li>
+      <li><a href="timestamp-recalc.html">时间戳反算</a>：返回后立刻按截止时间重算倒计时。</li>
+      <li><a href="useref-closure.html">useRef 消除闭包陷阱</a>：事件回调中读取最新状态。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>简历中的应用</span></h2>
+    <ul>
+      <li><strong>平安银行 App · 多端前端</strong>：解决跳出协议页返回后状态与倒计时丢失问题，采用双事件监听配合哨兵标记、时间戳反算与 useRef，历经 4 轮迭代收敛。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关面试题</span></h2>
+
+    <details open>
+      <summary>1. 页面从后台或原生页返回，有哪些可用事件？</summary>
+      <p><code>visibilitychange</code>（document 上的可见性切换）、<code>pageshow</code>（页面加载 / bfcache 恢复）、<code>window</code> 的 <code>focus</code>，以及小程序 / uni-app 的 <code>onShow</code>。其中 <code>visibilitychange</code> 与 <code>pageshow</code> 最常配对使用。</p>
+    </details>
+
+    <details>
+      <summary>2. 为什么推荐同时监听 visibilitychange 和 pageshow？</summary>
+      <p>前者覆盖页面未卸载、只是隐藏后恢复可见的情况；后者覆盖页面销毁重建或从 bfcache 恢复的情况。不同容器行为不同，只监听一个可能漏掉某类返回路径，两个互补事件一起用更稳。</p>
+    </details>
+
+    <details>
+      <summary>3. 什么是 bfcache？pageshow 事件里的 persisted 有什么含义？</summary>
+      <p>bfcache（往返缓存）让浏览器把离开的页面整体保留在内存中，返回时直接恢复而不是重新加载。此时 <code>pageshow</code> 的 <code>event.persisted</code> 为 <code>true</code>，页面上的旧定时器、旧状态可能还在，需要主动校准。</p>
+    </details>
+
+    <details>
+      <summary>4. 两个事件都触发了怎么办？</summary>
+      <p>把恢复逻辑做成幂等（如一个标记位，执行过就不再执行）或加防抖；只执行一次实际恢复动作，重复事件直接忽略，避免重复请求或重复重置状态。</p>
+    </details>
+
+    <details>
+      <summary>5. 在 React 里注册这类监听要注意什么？</summary>
+      <p>在 <code>useEffect</code> 中注册、返回函数中移除，且注册与移除使用同一个函数引用；监听回调里读取最新状态要用 ref 或把依赖写全，否则会出现闭包陷阱；严格模式下要保证挂载 / 卸载成对且幂等。</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

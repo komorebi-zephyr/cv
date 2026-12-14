@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模板下载与子应用自托管 · 技术点详解 | 陈伟鹏</title>
+<meta name="description" content="微前端子应用模板下载重构的技术详解与相关面试题：process.env.BASE_URL、路径漂移与硬编码、子应用自托管、中文文件名同源下载。">
+<link rel="icon" href="../cv.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: #2563b0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.page {
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 28px 40px 40px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 14px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1.2em;
+  font-size: .92em;
+  color: #666;
+}
+.back:hover { color: #2563b0; text-decoration: none; }
+
+h1 {
+  margin: 0;
+  font-size: 1.7em;
+  color: #111;
+}
+
+.lead {
+  margin: .2em 0 1.2em;
+  color: #777;
+  font-size: .95em;
+}
+
+.sec { margin-bottom: 1.2em; }
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 .5em;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.sec-title span {
+  flex: none;
+  padding: .42em 1.3em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
+}
+
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+p { margin: .4em 0; }
+ul, ol { margin: .4em 0; padding-left: 1.6em; }
+li { margin: .3em 0; }
+strong { color: #111; }
+
+code {
+  padding: .1em .35em;
+  border-radius: 3px;
+  background: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+}
+
+pre {
+  margin: .6em 0;
+  padding: .8em 1em;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #f6f6f6;
+  line-height: 1.55;
+}
+pre code { padding: 0; background: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: .4em 0;
+  font-size: .95em;
+}
+th, td {
+  padding: .4em .6em;
+  border: 1px solid #e2e2e2;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f6f6f6; color: #111; }
+
+details {
+  margin: .35em 0;
+  padding: .35em 0;
+  border-bottom: 1px solid #eee;
+}
+details:last-child { border-bottom: none; }
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #111;
+}
+details p {
+  margin: .35em 0 .2em;
+  color: #444;
+}
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+  .page { margin: 0; padding: 18px 16px 28px; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <a class="back" href="../index.html">← 返回简历</a>
+
+  <h1>模板下载与子应用自托管</h1>
+  <p class="lead">用 process.env.BASE_URL 拼路径 · 中文文件名同源下载 · 简历中用于平安银行 CMS</p>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>一句话理解</span></h2>
+    <p>把模板文件放在子应用自己的静态目录里随子应用一起发布，用当前子应用的部署根路径（<code>process.env.BASE_URL</code>）拼出下载地址，不写死域名和路径，并且因为是同源请求，浏览器能正常下载并保留中文文件名。</p>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>原来的问题</span></h2>
+    <ul>
+      <li><strong>硬编码</strong>：模板下载地址写死域名或绝对路径，换环境、换部署路径就要改代码。</li>
+      <li><strong>路径漂移</strong>：微前端子应用在本地、测试、生产环境部署的路径前缀不同（如 <code>/</code>、<code>/cms/</code>、CDN 域名）。用固定路径去取模板，会出现有的环境能下、有的环境 404。</li>
+      <li>单页应用使用 history 路由时，相对路径还会被当前路由地址干扰，拼出的文件地址跑到路由路径下面去。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>process.env.BASE_URL 是什么</span></h2>
+    <ul>
+      <li>Vue CLI / Webpack 构建时注入的环境变量，值来自构建配置里的 <code>publicPath</code>（部署根路径），如 <code>'/'</code>、<code>'/cms/'</code> 或 CDN 前缀。</li>
+      <li>以它作为静态资源路径前缀，资源永远从当前子应用自己的部署位置获取——这就是<strong>子应用自托管</strong>：模板文件放在子应用 <code>public/</code> 目录里，随子应用构建一起发布，子应用独立发版时模板同步更新。</li>
+      <li>部署路径变了，改构建配置即可，业务代码里的拼接方式不用动。</li>
+    </ul>
+    <pre><code>// 模板放在子应用 public/templates/ 下，构建后随子应用一起发布
+function downloadTemplate(filename) {
+  const href = `${process.env.BASE_URL}templates/${encodeURIComponent(filename)}`;
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = filename;      // 同源时才会生效，保留中文文件名
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+downloadTemplate('订单导入模板.xlsx');</code></pre>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>中文文件名同源下载</span></h2>
+    <ul>
+      <li>HTML 的 <code>&lt;a download&gt;</code> 在<strong>同源</strong>时才会按指定文件名下载；跨域时浏览器会忽略 <code>download</code>，直接打开或预览文件（Excel 可能被直接下载或在线打开），文件名也不可控。</li>
+      <li>改成子应用自托管后，模板与当前页面同源，<code>download</code> 生效，中文文件名可以正常保留。</li>
+      <li>中文文件名在 URL 中要做 <code>encodeURIComponent</code> 编码；如果必须跨域下载，则由服务端返回 <code>Content-Disposition</code> 响应头指定文件名（含 <code>filename*=UTF-8''...</code>）。</li>
+      <li>把这套「拼 BASE_URL + 编码 + 触发下载」封装成公共方法或组件，20+ 页面直接调用，不再各写一份。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>注意点</span></h2>
+    <ul>
+      <li><code>BASE_URL</code> 通常以 <code>/</code> 结尾，拼接时不要再手动多加或漏掉斜杠。</li>
+      <li>模板文件更新后注意浏览器缓存和 CDN 缓存（可加版本号或哈希）。</li>
+      <li>子应用独立发版时模板随包发布，避免主应用和子应用的资源版本不一致。</li>
+      <li>下载失败或无权限时给出提示，不要只依赖浏览器默认行为。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>简历中的应用</span></h2>
+    <ul>
+      <li><strong>平安银行 CMS · 微前端运营后台</strong>：模板下载重构改用 <code>process.env.BASE_URL</code> 实现子应用自托管，解决路径漂移与硬编码问题，兼容中文文件名同源下载，形成 20+ 页面复用范式。</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>相关面试题</span></h2>
+
+    <details open>
+      <summary>1. process.env.BASE_URL 是什么？和 publicPath 什么关系？</summary>
+      <p>Vue CLI 在构建时把 <code>publicPath</code> 配置注入为 <code>process.env.BASE_URL</code>，代表应用的部署根路径。用它拼静态资源地址，资源会从应用实际部署的位置加载，而不是写死某个域名或路径。</p>
+    </details>
+
+    <details>
+      <summary>2. 什么是路径漂移？微前端里为什么容易出现？</summary>
+      <p>资源地址写死或使用相对路径时，部署前缀变化、路由层级变化或子应用挂在不同基路径下，资源地址就会指向错误位置，出现有的环境 404。微前端里主应用与多个子应用各有部署路径，更容易踩到。</p>
+    </details>
+
+    <details>
+      <summary>3. 为什么跨域时 a[download] 不生效？中文文件名怎么处理？</summary>
+      <p><code>download</code> 属性受同源限制，跨域链接浏览器会忽略它而直接打开资源。同源时 <code>download</code> 生效并可采用中文文件名，URL 路径需 <code>encodeURIComponent</code> 编码；跨域则必须由服务端设置 <code>Content-Disposition</code> 头（<code>filename*=UTF-8''...</code>）指定文件名。</p>
+    </details>
+
+    <details>
+      <summary>4. 什么是子应用自托管？有什么好处？</summary>
+      <p>子应用自己的静态资源（模板、图片、字体等）放在子应用自己的构建产物里，由子应用自己发布和提供访问。好处是资源与子应用版本同步、独立发版不依赖主应用或其他域名，路径用 BASE_URL 拼接可适配不同环境。</p>
+    </details>
+
+    <details>
+      <summary>5. 前端实现文件下载有哪些方式？</summary>
+      <p>同源文件用 <code>&lt;a href download&gt;</code> 最简单；也可以用 Blob + <code>URL.createObjectURL</code> 生成临时链接下载接口返回的文件流（注意 <code>revokeObjectURL</code> 释放）；需要跨域文件名控制时依赖服务端 <code>Content-Disposition</code>。</p>
+    </details>
+
+    <details>
+      <summary>6. 微前端子应用部署到不同路径后，还可能有哪些资源问题？</summary>
+      <p>按需加载的 chunk、字体、图片等路径都可能受影响：JS/CSS 路径依赖构建的 publicPath；history 路由需要服务端回退配置；子应用和主应用的样式、全局变量隔离；静态资源缓存与版本更新要同步考虑。</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>
