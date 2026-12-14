@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>陈伟鹏 - 前端开发工程师简历</title>
+<meta name="description" content="陈伟鹏，前端开发工程师简历：Vue2/3、React、TypeScript、uni-app，5 年前端开发经验。">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="陈伟鹏 - 前端开发工程师简历">
+<meta property="og:description" content="Vue2/3、React、TypeScript、uni-app，5 年前端开发经验。">
+<link rel="icon" href="cv.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: inherit; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.resume {
+  position: relative;
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 34px 50px 36px 25px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 13px;
+}
+
+.resume::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 39px;
+  width: 1px;
+  background: #c4c4c4;
+}
+
+.sec { margin-bottom: .7em; }
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 .55em;
+  font-size: 1.08em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sec-title span {
+  position: relative;
+  flex: none;
+  padding: .42em 1.5em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
+}
+
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+.body { padding-left: 33px; }
+
+.info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .1em 2em;
+  margin: 0;
+}
+
+.info div { display: flex; }
+.info dt { flex: none; width: 5.4em; }
+.info dd { margin: 0; }
+
+.row3 {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0 1em;
+  font-weight: 700;
+  color: #111;
+}
+
+.row3 .org { justify-self: center; }
+.row3 .role { justify-self: end; }
+.work .org { justify-self: start; }
+
+ol {
+  margin: 0;
+  padding-left: 1.9em;
+}
+
+li { margin: .05em 0; }
+
+li::marker { color: #333; font-variant-numeric: tabular-nums; }
+
+.project { padding: .75em 0 .5em; }
+.project:first-child { padding-top: .2em; }
+.project + .project { border-top: 1px solid #dcdcdc; }
+
+.project h3 {
+  margin: 0 0 .2em;
+  font-size: 1.08em;
+  color: #111;
+}
+
+.project h3 .stack {
+  margin-left: .6em;
+  font-size: .84em;
+  font-weight: 400;
+  color: #888;
+}
+
+.project p { margin: .1em 0; }
+.project p b { color: #111; }
+.project ol { margin-top: .1em; }
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+
+  .resume {
+    margin: 0;
+    padding: 20px 16px 28px;
+    box-shadow: none;
+    font-size: 14px;
+  }
+
+  .resume::before { display: none; }
+  .body { padding-left: 0; }
+
+  .info { grid-template-columns: 1fr; }
+
+  .row3 {
+    grid-template-columns: 1fr auto;
+    row-gap: .1em;
+  }
+
+  .row3 .org { grid-column: 1 / -1; justify-self: start; }
+  .row3 .role { grid-column: 2; }
+}
+
+@page { size: A4 portrait; margin: 10mm 12mm; }
+
+@media print {
+  body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .resume {
+    max-width: none;
+    margin: 0;
+    padding: 0 0 0 4mm;
+    box-shadow: none;
+    font-size: 9pt;
+  }
+
+  .resume::before { left: 3mm; }
+
+  .sec-title, .project h3 { break-after: avoid; }
+  li, .row3, .info { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<main class="resume">
+  <h1 class="sr-only">陈伟鹏</h1>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>基本信息</span></h2>
+    <div class="body">
+      <dl class="info">
+        <div><dt>姓　　名：</dt><dd>陈伟鹏</dd></div>
+        <div><dt>性　　别：</dt><dd>男</dd></div>
+        <div><dt>求职意向：</dt><dd>前端开发工程师</dd></div>
+        <div><dt>工作年限：</dt><dd>5 年</dd></div>
+        <div><dt>联系电话：</dt><dd><a href="tel:13113652094">13113652094</a></dd></div>
+        <div><dt>邮　　箱：</dt><dd><a href="mailto:523512865@qq.com">523512865@qq.com</a></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>教育背景</span></h2>
+    <div class="body">
+      <div class="row3">
+        <span class="date">2016-09 ~ 2020-07</span>
+        <span class="org">吉林大学珠海学院</span>
+        <span class="role">网络工程</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>专业技能</span></h2>
+    <div class="body">
+      <ol>
+        <li>熟练掌握 HTML5、CSS3、JavaScript（ES6+）、TypeScript。</li>
+        <li>熟悉 HTTP、浏览器渲染机制、事件循环、浏览器缓存机制。</li>
+        <li>熟练使用 Flex、Grid 布局，具备 PC、移动端响应式开发经验。</li>
+        <li>熟练使用 Vue2、Vue3、Vue Router、Vuex、VueUse、Element UI。</li>
+        <li>熟悉 Vue2→Vue3 项目升级及 Composition API 开发模式。</li>
+        <li>熟悉 React、TanStack Query、Zustand、Ant Design。</li>
+        <li>熟练使用 uni-app 进行跨端开发，具备 App、H5 项目开发经验。</li>
+        <li>熟悉 Webpack、Vite 配置及常见插件，具备代码分包、资源压缩、按需加载等工程化优化经验。</li>
+        <li>熟练使用 Git 进行多人协作开发。</li>
+        <li>熟悉虚拟列表、图片懒加载、资源缓存、首屏优化、长列表优化、组件封装等常见性能优化方案。</li>
+        <li>熟练使用 Cursor、GitHub Copilot、ChatGPT、Claude 等 AI 工具进行辅助开发，能够编写高质量 Prompt，引导 AI 完成组件开发、Bug 修复、代码优化及文档生成。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>工作经历</span></h2>
+    <div class="body work">
+      <div class="row3">
+        <span class="date">2026-09 ~ 至今</span>
+        <span class="org">某股份制银行（外派）</span>
+        <span class="role">前端开发工程师</span>
+      </div>
+      <div class="row3">
+        <span class="date">2021-07 ~ 2025-11</span>
+        <span class="org">广州酷麦信息科技有限公司</span>
+        <span class="role">前端开发工程师</span>
+      </div>
+      <div class="row3">
+        <span class="date">2020-11 ~ 2021-07</span>
+        <span class="org">广州小聂跑法科技有限公司</span>
+        <span class="role">前端开发工程师</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>项目经历</span></h2>
+    <div class="body">
+
+      <article class="project">
+        <h3>某银行 App · 多端前端<span class="stack">React 17 / React Native / TypeScript / MobX / Taro / 自研跨端框架 / react-native-svg / Webpack</span></h3>
+        <p><b>项目描述：</b>外派期间在同一项目组内并行参与获客、财富管理、代理人名片等模块，基于公司自研跨端框架与 React Native + H5 monorepo，一套代码运行于 Web / 微信小程序 / RN。</p>
+        <p><b>项目职责：</b></p>
+        <ol>
+          <li>银行卡绑定 / 解绑 H5 化（唯一负责人）：设计「接口层 / 编排层 / 交互注入层」三层架构与 TS 可辨识联合结果流，编排逻辑零 React 依赖；打通加密、设备指纹、短信、人脸审核兜底全链路。</li>
+          <li>获客名片页从 0 到 1：基于状态机编排（Page / View 分层）开发顾问卡片、二维码卡片、步骤指引等组件，实现三端视觉还原；设计登录态 / 游客态分流（游客 UUID 持久化）与多容器跳转策略（原生桥 / 直跳 / 降级）。</li>
+          <li>框架级问题攻坚：解决游客被鉴权链强制重定向问题，保障「投放 → 名片页 → 加微」获客链路；自研本地跨域代理解决联调痛点。</li>
+          <li>生命周期与状态一致性：解决跳出协议页返回后状态与倒计时丢失问题，采用哨兵标记 + 时间戳反算 + 双事件监听 + useRef 消除闭包陷阱，历经 4 轮迭代收敛；无回调场景改用返回后反查列表判定成败。</li>
+          <li>性能、配置化与兼容性：金刚区迁移 PxAdapter 实现 13 项样式后台下发（运营改版零前端发版）；双接口并发 + 空态引导降低首屏串行等待；修复 H5 标题空白、卡号被清空等 7 项兼容缺陷。</li>
+          <li>定位授权与 SDK 治理：小程序 / H5 定位授权历经三轮方案演进（授权页回跳 / WGS-84 到 GCJ-02 坐标纠偏 + 本地缓存）；百度地图 SDK 重构为幂等 Promise 单例加载；沉淀坐标转换工具、破图兜底组件与全链路埋点。</li>
+        </ol>
+      </article>
+
+      <article class="project">
+        <h3>某银行 CMS · 微前端运营后台<span class="stack">Vue 2 / Vue Router / Vuex / Element UI / single-spa / ECharts / Webpack / Sass</span></h3>
+        <p><b>项目描述：</b>single-spa 微前端架构的企业级运营后台（188 个页面的子应用），支持子应用独立发版与多环境切换；为运营提供线索推送模板、策略配置与财富管理后台能力，将依赖研发改代码的规则转为可视化自助配置，启停即时生效。</p>
+        <p><b>项目职责：</b></p>
+        <ol>
+          <li>风控自助化：新增风控状态列与高危操作拦截（状态驱动禁用 + 二次确认 + 上下文刷新）；修复全局 Axios 拦截器成功判定死代码，统一提示出口，使风控误命中从跨团队工单转为运营自助解除。</li>
+          <li>动态表单与架构重构：独立开发多策略组嵌套动态表单、参数配置等新菜单；将原单页大组件重构为 Tab 懒加载子组件架构，首屏请求减半且切换不丢编辑态。</li>
+          <li>交互缺陷攻关：Element remote select 全量预拉与合并回填；以单向绑定 + 数据推导解决开关失败回滚；处理双异步源竞态、0 假值吞没等状态一致性缺陷。</li>
+          <li>接口防腐层：适配层收口 URL、字段名、错误码至单文件，响应信封大小写归一，降低后端契约变更带来的维护成本。</li>
+          <li>模板下载重构：改用 process.env.BASE_URL 实现子应用自托管，解决路径漂移与硬编码问题，兼容中文文件名同源下载，形成 20+ 页面复用范式。</li>
+        </ol>
+      </article>
+
+      <article class="project">
+        <h3>欢歌 APP<span class="stack">Vue2 / Vue3 + Webpack / Vite + TS + WebSocket + SVGA / VAP + JSBridge + Swiper + html2canvas</span></h3>
+        <p><b>项目描述：</b>海外社交娱乐产品，覆盖台湾及东南亚市场，负责产品 H5 活动开发，参与需求评审、技术方案设计、核心模块开发及 Code Review，累计参与开发 50+ 运营活动。</p>
+        <p><b>项目职责：</b></p>
+        <ol>
+          <li>负责老项目 <b>Vue2 升级 Vue3</b> 并推进 <b>TypeScript</b> 落地：引入 Composition API，为接口数据、组件 Props 及公共模块建立类型约束，提升可维护性与协作效率。</li>
+          <li>封装 H5 与 App 的 <b>JSBridge 通信层</b>，统一调用相册、分享、登录态获取、页面跳转等原生能力，实现 callbackId 管理、Promise 化调用。</li>
+          <li>从零实现支持<b>不定高列表的虚拟滚动组件</b>，基于 ResizeObserver、二分查找、requestAnimationFrame 等技术完成高性能渲染，支持万级数据流畅滚动。</li>
+          <li>基于 <b>WebSocket</b> 实现剪刀石头布实时对战游戏，实现玩家实时匹配、状态同步、结果广播及断线重连。</li>
+          <li>基于 <b>postMessage</b> 实现 H5 与 Cocos 双向通信，统一消息发送、事件监听及回调处理，完成用户信息、任务进度、排行榜、领奖状态等数据同步。</li>
+          <li>封装统一 <b>Web 动效播放器</b>，整合 SVGA 与 VAP 两种渲染方案，解决 SVGA 大文件在低端机播放卡死问题。</li>
+          <li>基于 <b>SVG</b> 实现交互式导览地图，实现景点高亮、标记、分类筛选，以及以鼠标为中心的缩放、拖拽平移等交互，并解决坐标映射与 pointer-events 等关键技术问题。</li>
+          <li>针对大型活动页面进行<b>资源拆分、图片压缩、懒加载及 Blob 生命周期管理</b>，优化首屏加载速度及用户体验。</li>
+          <li>封装<b>音频播放器、新手引导、海报生成</b>等公共组件，提高活动页面复用率，降低重复开发成本。</li>
+        </ol>
+      </article>
+
+      <article class="project">
+        <h3>中后台运营管理平台<span class="stack">React + TypeScript + TanStack Query + Zustand + Ant Design + ECharts</span></h3>
+        <p><b>项目描述：</b>中后台运营管理平台，用于活动管理、用户管理、主播收益管理、数据统计及运营配置。</p>
+        <p><b>项目职责：</b></p>
+        <ol>
+          <li>使用 <b>TanStack Query</b> 管理接口缓存、数据同步及请求状态，减少重复请求。</li>
+          <li>基于 <b>Zustand</b> 实现全局状态管理，降低状态维护复杂度。</li>
+          <li>接入 <b>ECharts + ResizeObserver</b>，实现数据看板响应式布局及图表自适应。</li>
+          <li>负责<b>低代码活动页面配置模块</b>，实现拖拽式页面搭建、动态组件渲染、状态管理与实时预览，支持 JSON 导入导出及撤销/重做等能力。</li>
+          <li>配合后端完成权限控制、菜单管理及动态路由配置。</li>
+          <li>实现主播收益查询与管理、结算记录跟踪、提现审批流程等功能模块。</li>
+        </ol>
+      </article>
+
+      <article class="project">
+        <h3>小聂跑法 APP<span class="stack">uni-app + Axios + html2canvas</span></h3>
+        <p><b>项目描述：</b>跑圈社交产品，为马拉松爱好者提供课程学习、动态分享、即时聊天及赛事互动等功能。</p>
+        <p><b>项目职责：</b></p>
+        <ol>
+          <li>基于 <b>uni-app</b> 开发课程、动态及即时聊天等核心业务功能，结合 <b>WebSocket</b> 实现消息实时收发、心跳保活及断线重连。</li>
+          <li>二次封装 <b>Axios</b> 请求模块，统一接口管理及错误处理机制。</li>
+          <li>基于 <b>recycle-list</b> 优化动态列表渲染性能，提高长列表滚动流畅度。</li>
+          <li>基于 <b>html2canvas</b> 实现动态海报生成，提高用户分享效率。</li>
+        </ol>
+      </article>
+
+    </div>
+  </section>
+</main>
+</body>
+</html>

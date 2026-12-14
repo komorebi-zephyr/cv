@@ -4,288 +4,297 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>陈伟鹏 - 前端开发工程师简历</title>
-<meta name="description" content="陈伟鹏，前端开发工程师，5 年经验，Vue/React/uni-app">
+<meta name="description" content="陈伟鹏，前端开发工程师简历：Vue2/3、React、TypeScript、uni-app，5 年前端开发经验。">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="陈伟鹏 - 前端开发工程师简历">
+<meta property="og:description" content="Vue2/3、React、TypeScript、uni-app，5 年前端开发经验。">
 <link rel="icon" href="cv.svg" type="image/svg+xml">
-<script>
-(function (doc) {
-  var docEl = doc.documentElement;
-  var recalc = function () {
-    var w = docEl.clientWidth;
-    if (!w) return;
-    docEl.style.setProperty("--fs", 100 * Math.min(w, 820) / 820 + "px");
-  };
-  recalc();
-  window.addEventListener("orientationchange" in window ? "orientationchange" : "resize", recalc, false);
-})(document);
-</script>
 <style>
-html { font-size: var(--fs, min(12.195vw, 100px)); }
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
 body {
   margin: 0;
-  font-family: Inter, system-ui, Avenir, "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB",
-    "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+  background: #eceef1;
+  color: #333;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#resume * { margin: 0; padding: 0; }
-#resume ul { margin: 0; padding: 0; list-style: none; }
-#resume ul li { list-style-type: none; }
-#resume .ic { box-sizing: border-box; }
+a { color: inherit; text-decoration: none; }
+a:hover { text-decoration: underline; }
 
-#resume .front-end { font-size: .14rem; width: 8.2rem; }
-#resume .front-end > div { padding: .1rem .3rem; }
-#resume .front-end img { box-sizing: border-box; }
-
-#resume .title {
-  display: flex;
-  align-items: center;
-  transform: translateX(-.1rem);
-  font-weight: bold;
-  font-size: .2rem;
-}
-#resume .title .ic {
-  width: .3rem;
-  height: .3rem;
-  background-color: #fff;
-  border-radius: 1rem;
-  padding: .05rem;
-  margin-right: .05rem;
-}
-
-#resume .left {
-  border-bottom: solid .01rem rgba(0, 0, 0, .2);
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding-top: 0 !important;
 }
-#resume .left > * { flex-shrink: 0; }
-#resume .left .avatar-name {
+
+.resume {
+  position: relative;
+  max-width: 794px;
+  margin: 24px auto;
+  padding: 34px 50px 36px 25px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+  font-size: 13px;
+}
+
+.resume::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 39px;
+  width: 1px;
+  background: #c4c4c4;
+}
+
+.sec { margin-bottom: .7em; }
+
+.sec-title {
   display: flex;
   align-items: center;
-  flex-direction: column;
+  margin: 0 0 .55em;
+  font-size: 1.08em;
+  font-weight: 700;
+  line-height: 1;
 }
-#resume .left .avatar-name img.avatar { width: .4rem; object-fit: contain; }
-#resume .left .avatar-name .name { font-weight: bold; margin-top: .1rem; }
-#resume .left .profile { display: flex; align-items: flex-end; }
-#resume .left .profile .age { font-size: .12rem; margin-top: .05rem; }
-#resume .left .profile ul {
-  margin-top: .1rem;
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-}
-#resume .left .profile ul li { display: flex; align-items: center; }
-#resume .left .profile ul li .ic { width: .2rem; height: .2rem; margin-right: .05rem; }
-#resume .left .profile ul li:nth-child(2) .ic { padding: .02rem; }
-#resume .left .profile ul li:nth-child(3) .ic { padding: .02rem; }
-#resume .left .intention ul {
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-}
-#resume .left .intention ul li span:nth-child(1) { color: #888; font-weight: bold; margin-right: .05rem; }
-#resume .left .intention ul li:nth-child(2) { font-weight: bold; }
-#resume .left .edu ul {
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-}
-#resume .left .edu ul li { font-size: .12rem; }
-#resume .left .edu ul li:nth-child(1) { font-size: .14rem; }
-#resume .left .edu ul li#duration { color: #888; font-size: .1rem; }
 
-#resume .right.right { padding: 0 .1rem; font-size: .143rem; }
-#resume .right .title .ic { background-color: #e6e6e6; }
-#resume .right > div { padding: .1rem .2rem .1rem; }
-#resume .right > div:nth-last-child(1) { border: none; }
-#resume .right > div ol { padding-left: .2rem; margin-top: .1rem; }
-#resume .right > div ol li { margin-top: .02rem; }
-#resume .right .skills { border-bottom: solid .01rem rgba(0, 0, 0, .2); }
-#resume .right .skills li { line-height: 1.5; }
-#resume .right .skills li::marker { font-weight: bold; color: #000; }
-#resume .right .jobs { border-bottom: solid .01rem rgba(0, 0, 0, .2); }
-#resume .right .job { margin-top: .1rem; }
-#resume .right .job p { display: flex; align-items: flex-end; }
-#resume .right .job > p { font-size: .14rem; margin-top: .1rem; }
-#resume .right .job .company { display: inline-block; }
-#resume .right .job .company span:nth-child(1) { font-weight: bold; }
-#resume .right .job .company span:nth-child(2) { font-size: .12rem; color: #888; margin: 0 .1rem 0; }
-#resume .right .job .company span:nth-child(3) { font-size: .12rem; color: #888; }
-
-#resume .projects .project {
-  margin-top: .1rem;
-  padding-bottom: .1rem;
-  border-bottom: solid .01rem rgba(0, 0, 0, .2);
+.sec-title span {
+  position: relative;
+  flex: none;
+  padding: .42em 1.5em;
+  border-radius: .5em;
+  background: #333;
+  color: #fff;
 }
-#resume .projects .project:last-child { border: none; }
-#resume .projects .project h2 { font-size: .16rem; }
-#resume .projects .project h2 span { font-size: .12rem; color: #888; margin-left: .1rem; }
-#resume .projects .project p { font-size: .14rem; display: flex; margin-top: .1rem; }
-#resume .projects .project p i { margin-right: .05rem; font-weight: bold; }
-#resume .projects .project p.desc { color: #555; margin-top: .05rem; }
 
-@page { size: A4 portrait; margin: 10mm; }
+.sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: .6em;
+  background: #b4b4b4;
+}
+
+.body { padding-left: 33px; }
+
+.info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .1em 2em;
+  margin: 0;
+}
+
+.info div { display: flex; }
+.info dt { flex: none; width: 5.4em; }
+.info dd { margin: 0; }
+
+.row3 {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0 1em;
+  font-weight: 700;
+  color: #111;
+}
+
+.row3 .org { justify-self: center; }
+.row3 .role { justify-self: end; }
+
+ol {
+  margin: 0;
+  padding-left: 1.9em;
+}
+
+li { margin: .05em 0; }
+
+li::marker { color: #333; font-variant-numeric: tabular-nums; }
+
+.project { padding: .75em 0 .5em; }
+.project:first-child { padding-top: .2em; }
+.project + .project { border-top: 1px solid #dcdcdc; }
+
+.project h3 {
+  margin: 0 0 .2em;
+  font-size: 1.08em;
+  color: #111;
+}
+
+.project p { margin: .1em 0; }
+.project p b { color: #111; }
+.project ol { margin-top: .1em; }
+
+@media (max-width: 600px) {
+  body { background: #fff; }
+
+  .resume {
+    margin: 0;
+    padding: 20px 16px 28px;
+    box-shadow: none;
+    font-size: 14px;
+  }
+
+  .resume::before { display: none; }
+  .body { padding-left: 0; }
+
+  .info { grid-template-columns: 1fr; }
+
+  .row3 {
+    grid-template-columns: 1fr auto;
+    row-gap: .1em;
+  }
+
+  .row3 .org { grid-column: 1 / -1; justify-self: start; }
+  .row3 .role { grid-column: 2; }
+}
+
+@page { size: A4 portrait; margin: 10mm 12mm; }
+
 @media print {
-  html { font-size: 87px; }
-  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  #resume .left { break-inside: avoid; }
-  #resume .title { break-after: avoid; }
-  #resume .project h2 { break-after: avoid; }
-  #resume .project, #resume .job, #resume .right > div ol li { break-inside: avoid; }
+  body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .resume {
+    max-width: none;
+    margin: 0;
+    padding: 0 0 0 4mm;
+    box-shadow: none;
+    font-size: 9pt;
+  }
+
+  .resume::before { left: 3mm; }
+
+  .sec-title, .project h3 { break-after: avoid; }
+  li, .row3, .info { break-inside: avoid; }
 }
 </style>
 </head>
 <body>
-<div id="resume">
-  <div class="front-end">
-    <div class="left">
-      <div class="avatar-name">
-        <img class="avatar" alt="" src="data:image/webp;base64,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">
-        <p class="name">陈伟鹏</p>
-      </div>
-      <div class="intention">
-        <ul>
-          <li><span>求职状态</span><span>在职</span></li>
-          <li><span>求职意向</span><span>前端开发工程师</span></li>
-          <li><span>工作经验</span><span>5年</span></li>
-        </ul>
-      </div>
-      <div class="profile">
-        <ul>
-          <li><svg class="ic" aria-hidden="true"><use href="#iwechat"/></svg><span>13113652094</span></li>
-          <li><svg class="ic" aria-hidden="true"><use href="#iphone"/></svg><span>13113652094</span></li>
-          <li><svg class="ic" aria-hidden="true"><use href="#imail"/></svg><span>523512865@qq.com</span></li>
-        </ul>
-      </div>
-      <div class="edu">
-        <ul>
-          <li>吉林大学珠海学院</li>
-          <li id="duration">2016-09 至 2020-07</li>
-          <li>网络工程</li>
-          <li>CET-4</li>
-        </ul>
-      </div>
-    </div>
-    <div class="right">
-      <div class="skills">
-        <div class="title">
-          <svg class="ic" aria-hidden="true"><use href="#iskills"/></svg>
-          <p><span>掌握技能</span></p>
-        </div>
-        <ol>
-          <li><b>移动端与响应式开发</b>：熟悉多终端适配，能实现复杂交互与动画效果，保证不同设备下的稳定体验。</li>
-          <li><b>性能优化与工程化</b>：具备首屏加载优化、资源拆分、组件复用经验，掌握 Vite/Webpack 配置与构建优化。</li>
-          <li><b>框架与技术栈</b>：熟悉 Vue2/3、React、Next.js、uni-app，ES6+、TypeScript、HTML5、CSS3，掌握组件化开发。</li>
-          <li><b>可视化与 UI 组件</b>：掌握 Element UI、Bootstrap，能基于 ECharts 实现复杂数据可视化。</li>
-          <li><b>版本控制与协作</b>：熟练使用 Git/SVN 进行团队协作，具备分支管理与冲突解决经验。</li>
-          <li><b>数据通信与调试</b>：熟练使用 axios、WebSocket，具备接口联调与实时通信开发经验；熟练使用 Chrome DevTools、Apifox、Postman 进行调试与排错。</li>
-        </ol>
-      </div>
-      <div class="jobs">
-        <div class="title">
-          <svg class="ic" aria-hidden="true"><use href="#ijob"/></svg>
-          <p><span>工作经历</span></p>
-        </div>
-        <div class="job">
-          <div class="company">
-            <p>
-              <span>广州酷麦信息科技有限公司</span>
-              <span>前端开发工程师</span>
-              <span>2021-07 至 2025-11</span>
-            </p>
-          </div>
-          <p>参与项目需求分析与讨论，并提出技术可行性方案。与后端确定相应接口，根据UI设计图及业务需求完成编码和测试工作。</p>
-        </div>
-        <div class="job">
-          <div class="company">
-            <p>
-              <span>广州小聂跑法科技有限公司</span>
-              <span>前端开发工程师</span>
-              <span>2020-11 至 2021-07</span>
-            </p>
-          </div>
-          <p>主导平台官网和小程序的前端开发，参与基于 uni-app 的页面开发。</p>
-        </div>
-      </div>
-      <div class="projects">
-        <div class="title">
-          <svg class="ic" aria-hidden="true"><use href="#iproject"/></svg>
-          <p><span>项目经历</span></p>
-        </div>
-        <div class="project">
-          <h2>K歌平台活动页<span>Vue2 + Webpack、Vue3 + Vite + TypeScript</span></h2>
-          <p class="desc">负责开发和维护各类活动页，目的是提升用户活跃度并增加平台日活。活动页面需要展示活动规则、参与方式、实时排行榜等信息，且需要与后台实时数据进行交互。</p>
-          <p><i>-</i><span>利用 <b>WebSocket</b> 实现实时排行榜推送，保证用户毫秒级看到排名更新，相比轮询方案减少 80% 网络请求开销，数据延迟控制在 &lt;200ms。</span></p>
-          <p><i>-</i><span>分析 vendor.js 体积过大问题，剔除未使用库，打包体积从 3.2MB 降至 1.4MB， <b>首屏加载时间</b>缩短约1.5s。</span></p>
-          <p><i>-</i><span>调整封面图加载位置，放在 HTML 靠前位置，使其与 vendor.js 并行加载，<b>首屏关键内容展示时间</b>缩短 20%。</span></p>
-          <p><i>-</i><span><b>封面图优化</b>：采用模糊低清图作为占位符，快速渲染；再利用 requestIdleCallback 加载高清图覆盖。弱网环境下，白屏时间缩短 40%+，用户可立即看到视觉反馈。</span></p>
-          <p><i>-</i><span>组件懒加载优化：通过 <b>v-if + keep-alive</b> 结合 dynamicAsyncComponent，延迟加载非首屏组件，首屏资源请求减少 25%。</span></p>
-          <p><i>-</i><span>资源加载优化：利用 <b>createObjectURL()</b> 管理 Blob 资源，结合全局 Loading 动画，提升复杂交互场景下的流畅度，页面交互 FPS 稳定在 50+。</span></p>
-          <p><i>-</i><span>榜单虚拟滚动：使用 <b>vue-virtual-scroller</b> 渲染榜单列表，滚动帧率稳定在 60FPS，弱网与低端设备上也能流畅运行。</span></p>
-          <p><i>-</i><span><b>TypeScript</b> 类型约束：为接口数据与组件 Props 提供类型定义，减少运行时错误，提升多人协作时的开发效率和代码可维护性。</span></p>
-          <p><i>-</i><span>跨时区时间统一处理：将时间统一转为 UTC，再根据目标地区时区偏移展示，保证全球用户看到<b>一致的时间</b>。</span></p>
-          <p><i>-</i><span>动画组件封装：统一封装 <b>SVGA / VAP</b> 礼物特效组件，提升复用性。</span></p>
-          <p><i>-</i><span>精准<b>倒计时</b>：基于服务器时间与本地差值修正，解决页面切换/挂起导致的时间漂移问题，保证倒计时精度误差 &lt; 100ms。</span></p>
-          <p><i>-</i><span>统一音频播放组件：封装 Audio，避免每首歌单独创建实例，降低内存占用，使大列表播放体验显著提升。</span></p>
-          <p><i>-</i><span>WebSocket  <b>剪刀石头布</b>小游戏：实现玩家实时匹配与结果同步，交互延迟 &lt; 200ms。</span></p>
-          <p><i>-</i><span><b>大富翁</b>游戏：基于 classList API 实现动态人物定位与 CSS transitions 移动动画。</span></p>
-          <p><i>-</i><span>赛车赛道动画：使用 <b>GSAP MotionPath</b> 实现汽车沿贝塞尔曲线运动，并动态调整车身倾斜，使得动画更逼真。</span></p>
-          <p><i>-</i><span><b>转盘抽奖</b>动画：基于 CSS transform 实现流畅旋转，精准停在指定奖项，抽奖结果展示时间稳定在 2.5s 内。</span></p>
-          <p><i>-</i><span><b>格子抽奖</b>动画：使用补间算法实现平滑高亮过渡。</span></p>
-          <p><i>-</i><span>卡片交互 UI：实现左滑/右滑的<b>卡片堆叠交互</b>，支持拖拽、回弹、飞出等自然动效，用户平均停留时长提升 15%。</span></p>
-          <p><i>-</i><span><b>Vite 插件</b>：支持路径替换、中文检测、配置加密、调试检测、HTML/图片处理，显著减少重复脚本维护工作。</span></p>
-          <p><i>-</i><span>基于 Performance API + 异常捕获构建<b>前端监控</b>平台，覆盖性能指标与错误日志，缩短 Bug 定位时间。</span></p>
-        </div>
-        <div class="project">
-          <h2>跑圈 APP<span>uni-app + Canvas + WebSocket</span></h2>
-          <p class="desc">跑步社交类应用，支持运动轨迹记录、排行榜、圈子互动等功能，并要求 多端适配（iOS/Android）。</p>
-          <p><i>-</i><span>使用 uni-app 实现<b>跨端开发</b>，封装通用组件。</span></p>
-          <p><i>-</i><span>开发 运动排行榜与圈子互动功能，利用 WebSocket 实现实时数据同步与互动评论。</span></p>
-        </div>
-        <div class="project">
-          <h2>跑圈官网<span>Vue + Webpack</span></h2>
-          <p class="desc">打造学员风采板块，展示运动成果与社群故事，提升品牌形象和用户信任感，同时兼顾跨浏览器和多终端访问体验。</p>
-          <p><i>-</i><span>利用 CSS3 动画 + <b>GSAP</b> 实现卡片入场、滚动特效和悬浮交互，提升视觉动效与用户体验。</span></p>
-          <p><i>-</i><span>对不同屏幕进行响应式适配，保证 PC、平板和移动端访问体验一致。</span></p>
-        </div>
-        <div class="project">
-          <h2>跑圈微信小程序<span>uni-app</span></h2>
-          <p class="desc">为用户提供积分商城和线下活动报名功能，提升用户粘性与活跃度，同时保障小程序流畅性和跨端稳定体验。</p>
-          <p><i>-</i><span>实现积分兑换、奖品详情、购物车和兑换记录模块。</span></p>
-          <p><i>-</i><span>对接微信支付/积分扣减接口，保证兑换流程安全、准确，处理异常场景。</span></p>
-          <p><i>-</i><span>开发线下活动报名模块，支持报名表单提交、活动列表展示、报名状态实时更新。</span></p>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+<main class="resume">
+  <h1 class="sr-only">陈伟鹏</h1>
 
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="iwechat" viewBox="0 0 1024 1024">
-    <path d="M174.933333 744.533333c-4.266667 0-10.666667-2.133333-12.8-4.266666-6.4-6.4-8.533333-14.933333-6.4-23.466667l25.6-78.933333C102.4 578.133333 64 503.466667 64 416 64 258.133333 209.066667 128 388.266667 128c157.866667 0 298.666667 102.4 326.4 238.933333 2.133333 10.666667-4.266667 23.466667-17.066667 25.6-10.666667 2.133333-23.466667-4.266667-25.6-17.066666C648.533333 258.133333 526.933333 170.666667 388.266667 170.666667 232.533333 170.666667 106.666667 281.6 106.666667 416c0 76.8 38.4 142.933333 110.933333 196.266667 8.533333 6.4 10.666667 14.933333 8.533333 23.466666l-14.933333 44.8 59.733333-32c4.266667-2.133333 8.533333-2.133333 14.933334-2.133333l17.066666 4.266667c34.133333 6.4 61.866667 14.933333 96 10.666666h17.066667c12.8 0 21.333333 8.533333 21.333333 21.333334s-8.533333 21.333333-21.333333 21.333333h-14.933333c-40.533333 2.133333-74.666667-4.266667-108.8-12.8l-8.533334-2.133333-100.266666 51.2c0 4.266667-4.266667 4.266667-8.533334 4.266666z" fill="#333333"/>
-    <path d="M264.533333 384c-29.866667 0-53.333333-23.466667-53.333333-53.333333S234.666667 277.333333 264.533333 277.333333s53.333333 23.466667 53.333334 53.333334-23.466667 53.333333-53.333334 53.333333zM524.8 377.6c-17.066667 8.533333-36.266667 8.533333-53.333333 0s-25.6-27.733333-25.6-46.933333c0-19.2 10.666667-36.266667 25.6-46.933334 17.066667-8.533333 36.266667-8.533333 53.333333 0s27.733333 27.733333 27.733333 46.933334c-2.133333 19.2-12.8 36.266667-27.733333 46.933333zM855.466667 896c-4.266667 0-6.4 0-10.666667-2.133333l-74.666667-42.666667c-27.733333 8.533333-57.6 14.933333-87.466666 14.933333-153.6 0-279.466667-110.933333-279.466667-249.6S529.066667 366.933333 682.666667 366.933333c149.333333 0 277.333333 113.066667 277.333333 249.6 0 66.133333-36.266667 132.266667-102.4 187.733334l19.2 66.133333c2.133333 8.533333 0 17.066667-6.4 23.466667-6.4 0-10.666667 2.133333-14.933333 2.133333z m-83.2-89.6c4.266667 0 6.4 0 10.666666 2.133333l36.266667 21.333334-8.533333-27.733334c-2.133333-8.533333 0-17.066667 8.533333-23.466666 64-49.066667 98.133333-106.666667 98.133333-162.133334 0-110.933333-108.8-206.933333-236.8-206.933333-132.266667 0-236.8 89.6-236.8 206.933333 0 113.066667 106.666667 206.933333 236.8 206.933334 27.733333 0 55.466667-8.533333 85.333334-14.933334 2.133333-2.133333 4.266667-2.133333 6.4-2.133333z" fill="#333333"/>
-    <path d="M590.933333 584.533333c-21.333333 0-36.266667-17.066667-36.266666-36.266666 0-21.333333 17.066667-38.4 36.266666-38.4 21.333333 0 38.4 17.066667 38.4 38.4-2.133333 19.2-19.2 36.266667-38.4 36.266666zM791.466667 582.4c-10.666667 6.4-25.6 6.4-36.266667 0s-19.2-19.2-19.2-32 6.4-25.6 19.2-32c10.666667-6.4 25.6-6.4 36.266667 0s19.2 19.2 19.2 32-6.4 25.6-19.2 32z" fill="#333333"/>
-  </symbol>
-  <symbol id="iphone" viewBox="0 0 1025 1024">
-    <path d="M113.917481 512.118771" fill="#272536"/>
-    <path d="M627.718496 271.290703" fill="#272536"/>
-    <path d="M250.037916 100.940759c18.884541 0 36.074552 6.143312 47.473467 21.101253 13.438495 17.64052 47.897355 141.771258 58.96658 182.499368 2.168589 7.981186-0.078839 16.506055-5.896556 22.384181l-70.743309 71.489721c-9.657286 9.758651-12.579455 24.344921-7.390404 37.055434 59.585006 145.938471 182.891516 264.887325 315.272721 313.283312 2.583263 0.944022 5.262771 1.402723 7.920777 1.402723 6.004064 0 11.897547-2.340602 16.316637-6.709521l68.775401-67.987009c4.380181-4.330011 10.25114-6.699282 16.297183-6.698258 1.403747 0 2.817732 0.127986 4.223527 0.388053 42.428784 7.863439 184.5369 35.005615 203.62417 49.186427 17.625162 13.093446 24.845601 45.997024 16.112883 78.566817-8.342618 31.131233-63.439935 131.590766-175.550258 131.590766-5.153215 0-10.431344-0.212968-15.826195-0.653239-122.761803-10.033052-265.55285-94.01827-413.800182-237.880301C167.573168 546.09231 84.981458 358.072152 99.083431 246.941687c12.673653-99.909706 102.325052-137.219063 126.912634-143.030637C234.107284 101.994337 242.21748 100.940759 250.037916 100.940759M250.037916 51.794263c-11.416321 0-23.307726 1.442654-35.345545 4.288032-21.926504 5.182908-56.574784 20.065081-88.068472 46.290879-42.967348 35.780697-69.349801 83.633001-76.294815 138.383221-4.227623 33.318252-1.569616 71.323852 7.902347 112.959125 8.961044 39.389892 23.742877 80.948374 43.935943 123.520502 20.438799 43.08919 45.776889 85.837426 75.311885 127.059049 31.046251 43.330827 66.073368 84.019006 104.109684 120.93212 77.270578 74.984242 153.335018 134.334779 226.082071 176.402131 76.678772 44.341402 150.005343 69.640584 217.942182 75.19209 6.62761 0.541635 13.30027 0.81706 19.829587 0.81706 61.062473 0 116.923609-23.728542 161.545555-68.620794 35.209369-35.422337 55.122914-75.681508 61.477147-99.393668 6.238533-23.267794 7.089382-47.260499 2.460396-69.377446-5.524885-26.393716-18.22823-47.612715-36.737005-61.362471-10.923833-8.115315-27.69405-16.939159-111.771418-35.501176-43.242773-9.546707-88.859936-18.230278-112.203497-22.557218-4.334107-0.80375-8.769578-1.211256-13.179452-1.211256-19.158942-0.001024-37.218232 7.419073-50.848193 20.893404l-56.808229 56.157038c-53.757051-22.237765-106.045851-57.599693-152.090998-102.979314-49.209976-48.498376-89.009423-106.321276-115.536244-167.7503l63.768602-64.441295c18.083863-18.274305 25.130241-45.037644 18.38898-69.843314-5.767546-21.222071-17.206393-62.606492-29.008719-101.341098-22.391348-73.490393-31.192666-88.735022-38.289216-98.049306C316.718448 66.16347 285.976291 51.794263 250.037916 51.794263L250.037916 51.794263z" fill="#272536"/>
-  </symbol>
-  <symbol id="imail" viewBox="0 0 1024 1024">
-    <path d="M944 146.5H80c-44.183 0-80 35.817-80 80v590c0 44.184 35.817 80 80 80h864c44.183 0 80-35.816 80-80v-590c0-44.183-35.817-80-80-80z m-864 50h864c16.542 0 30 13.458 30 30v60.605L512 539.324 50 287.104V226.5c0-16.542 13.458-30 30-30z m864 650H80c-16.542 0-30-13.458-30-30V344.07l449.958 245.646a24.896 24.896 0 0 0 12.049 3.059c4.074 0.013 8.208-0.97 12.036-3.06L974 344.07V816.5c0 16.542-13.458 30-30 30z" fill="#000000"/>
-  </symbol>
-  <symbol id="iskills" viewBox="0 0 1024 1024">
-    <path d="M510.7 174.3c-159.2 0-288.2 130.4-288.2 291.1 0 97.4 48.3 188.4 128.6 242.3v197.5h321.2V706.5c131.8-90.1 166.3-271.1 77-404.3-53.6-80-143-127.9-238.6-127.9z m152.4 448.1c-17.1 17-36.9 31-58.6 41.4v162.9H418.9V664c-75.5-36.3-123.6-113.1-123.7-197.6 0-120.7 96.9-218.6 216.4-218.6 119.6 0 216.4 97.9 216.5 218.6-0.1 58.6-23.5 114.8-65 156zM367.4 1024h289.8v-73.5H367.4v73.5zM113.7 716.9l80.2-81 51.5 52-80.2 81-51.5-52z m-36-350.7h113.4v73.5H77.7v-73.5zM202.1 73.8l80.2 81-51.4 52-80.2-81 51.4-52z m274.4 40.7h72.8V0h-72.8v114.5z m399.8 10.1l-80.2 81.1-51.4-52 80.2-81 51.4 51.9z m-43.2 314.5h113.4v-73.5H833.1v73.5zM860 768.3l-80.2-81 51.4-52 80.2 81-51.4 52z" fill="#000000"/>
-  </symbol>
-  <symbol id="ijob" viewBox="0 0 1024 1024">
-    <path d="M313.1 256.2v-53.5c0-29.5 24-53.5 53.5-53.5h267.5c29.5 0 53.5 24 53.5 53.5v53.5h107c29.5 0 53.5 24 53.5 53.5V711c0 29.5-24 53.5-53.5 53.5H206.1c-29.5 0-53.5-24-53.5-53.5V309.7c0-29.5 24-53.5 53.5-53.5h107z m321 0v-26.8c0-14.8-12-26.8-26.8-26.8h-214c-14.8 0-26.8 12-26.8 26.8v26.8h267.6z m-321 53.5h-80.3c-14.8 0-26.8 12-26.8 26.8v347.8c0 14.8 12 26.8 26.8 26.8h535c14.8 0 26.8-12 26.8-26.8V336.4c0-14.8-12-26.8-26.8-26.8H313.1z m321.1 166.4H366.6v26.8c0 14.8-12 26.8-26.8 26.8s-26.8-12-26.8-26.8v-26.8H206v-53.5h107v-26.8c0-14.8 12-26.8 26.8-26.8s26.8 12 26.8 26.8v26.8h267.5v-26.8c0-14.8 12-26.8 26.8-26.8s26.8 12 26.8 26.8v26.8h107v53.5h-107v26.8c0 14.8-12 26.8-26.8 26.8s-26.8-12-26.8-26.8v-26.8z"/>
-  </symbol>
-  <symbol id="iproject" viewBox="0 0 1024 1024">
-    <path d="M490.816 698.133a21.355 21.355 0 0 1-4.907 2.987l-176.938 78.443c-50.134 19.797-89.11-18.774-70.55-69.803l0.918-2.176 84.138-170.09a21.333 21.333 0 0 1 3.435-5.014 21.564 21.564 0 0 1 3.264-4.16l422.379-422.4a64 64 0 0 1 90.496 0l75.434 75.435a64 64 0 0 1 0 90.517L496.107 694.251a21.333 21.333 0 0 1-5.291 3.882zM360.576 558.72l-82.432 166.656c-5.461 15.83-0.235 20.587 14.336 14.827l172.928-76.651L360.576 558.72z m135.53 75.179l316.8-316.779-105.6-105.6-316.8 316.8 105.6 105.6z m346.945-346.944l45.269-45.27a21.333 21.333 0 0 0 0-30.165l-75.435-75.413a21.333 21.333 0 0 0-30.165 0l-45.248 45.226 105.6 105.6zM896 454.272a21.333 21.333 0 0 1 42.667 0v335.061a149.333 149.333 0 0 1-149.334 149.334H234.667A149.333 149.333 0 0 1 85.333 789.333V234.667A149.333 149.333 0 0 1 234.667 85.333h338.496a21.333 21.333 0 1 1 0 42.667H234.667A106.667 106.667 0 0 0 128 234.667v554.666A106.667 106.667 0 0 0 234.667 896h554.666A106.667 106.667 0 0 0 896 789.333V454.272z"/>
-  </symbol>
-</svg>
+  <section class="sec">
+    <h2 class="sec-title"><span>基本信息</span></h2>
+    <div class="body">
+      <dl class="info">
+        <div><dt>姓　　名：</dt><dd>陈伟鹏</dd></div>
+        <div><dt>性　　别：</dt><dd>男</dd></div>
+        <div><dt>联系电话：</dt><dd><a href="tel:13113652094">13113652094</a></dd></div>
+        <div><dt>邮　　箱：</dt><dd><a href="mailto:523512865@qq.com">523512865@qq.com</a></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>教育背景</span></h2>
+    <div class="body">
+      <div class="row3">
+        <span class="date">2016-09 ~ 2020-07</span>
+        <span class="org">吉林大学珠海学院</span>
+        <span class="role">网络工程</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>专业技能</span></h2>
+    <div class="body">
+      <ol>
+        <li>熟练掌握 HTML5、CSS3、JavaScript（ES6+）、TypeScript。</li>
+        <li>熟悉 HTTP、浏览器渲染机制、事件循环、浏览器缓存机制。</li>
+        <li>熟练使用 Flex、Grid 布局，具备 PC、移动端响应式开发经验。</li>
+        <li>熟练使用 Vue2、Vue3、Vue Router、Vuex、VueUse、Element UI。</li>
+        <li>熟悉 Vue2→Vue3 项目升级及 Composition API 开发模式。</li>
+        <li>熟悉 React、TanStack Query、Zustand、Ant Design。</li>
+        <li>熟练使用 uni-app 进行跨端开发，具备 App、H5 项目开发经验。</li>
+        <li>熟悉 Webpack、Vite 配置及常见插件，具备代码分包、资源压缩、按需加载等工程化优化经验。</li>
+        <li>熟练使用 Git 进行多人协作开发。</li>
+        <li>熟悉虚拟列表、图片懒加载、资源缓存、首屏优化、长列表优化、组件封装等常见性能优化方案。</li>
+        <li>熟练使用 Cursor、GitHub Copilot、ChatGPT、Claude 等 AI 工具进行辅助开发，能够编写高质量 Prompt，引导 AI 完成组件开发、Bug 修复、代码优化及文档生成。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>工作经历</span></h2>
+    <div class="body">
+      <div class="row3">
+        <span class="date">2021-07 ~ 2025-11</span>
+        <span class="org">广州酷麦信息科技有限公司</span>
+        <span class="role">前端开发工程师</span>
+      </div>
+      <div class="row3">
+        <span class="date">2020-11 ~ 2021-07</span>
+        <span class="org">广州小聂跑法科技有限公司</span>
+        <span class="role">前端开发工程师</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="sec-title"><span>项目经历</span></h2>
+    <div class="body">
+
+      <article class="project">
+        <h3>欢歌 APP</h3>
+        <p><b>项目描述：</b>海外社交娱乐产品，覆盖台湾及东南亚市场，负责产品 H5 活动开发，参与需求评审、技术方案设计、核心模块开发及 Code Review，累计参与开发 50+ 运营活动。</p>
+        <p><b>技术栈：</b>Vue2 / Vue3 + Webpack / Vite + TS + WebSocket + SVGA / VAP + JSBridge + Swiper + html2canvas</p>
+        <p><b>项目职责：</b></p>
+        <ol>
+          <li>参与需求评审、技术方案设计、任务拆分及代码管理，保障活动按期上线。</li>
+          <li>负责老项目 Vue2 升级 Vue3，引入 Composition API，优化项目结构，提高后续开发效率及代码可维护性。</li>
+          <li>推进 TypeScript 落地：接口数据、组件 Props 及公共模块建立类型约束，提高多人协作效率并减少低级错误。</li>
+          <li>封装 H5 与 App 的 JSBridge 通信层，统一调用相册、分享、登录态获取、页面跳转等原生能力，实现 callbackId 管理、Promise 化调用。</li>
+          <li>封装音频播放器、新手引导、海报生成等公共组件，提高活动页面复用率，降低重复开发成本。</li>
+          <li>基于 WebSocket 实现剪刀石头布实时对战游戏，实现玩家实时匹配、状态同步、结果广播及断线重连。</li>
+          <li>从零实现支持不定高列表的虚拟滚动组件，基于 ResizeObserver、二分查找、requestAnimationFrame 等技术完成高性能渲染，支持万级数据流畅滚动。</li>
+          <li>基于 SVG 实现交互式导览地图，实现景点高亮、标记、分类筛选，以及以鼠标为中心的缩放、拖拽平移等交互，并解决坐标映射与 pointer-events 等关键技术问题。</li>
+          <li>基于 requestAnimationFrame 实现状态机驱动的转盘动画，分阶段控制加速、匀速、缓动减速，并通过角度插值实现精准停转。</li>
+          <li>独立开发大富翁棋盘小游戏，采用 Composable 架构与状态机管理游戏流程，实现 CSS Grid 棋盘、异步动画编排、Teleport 弹窗及一键 10 连批量操作等核心功能。</li>
+          <li>使用 scroll-snap + scrollIntoView 实现年度报告，支持原生分页滚动，用户可以自由上下回看已解锁内容。</li>
+          <li>针对大型活动页面进行资源拆分、图片压缩、懒加载及 Blob 生命周期管理，优化首屏加载速度及用户体验。</li>
+          <li>基于 postMessage 实现 H5 与 Cocos 双向通信，统一消息发送、事件监听及回调处理，完成用户信息、任务进度、排行榜、领奖状态等数据同步。</li>
+          <li>封装统一 Web 动效播放器，整合 SVGA 与 VAP 两种渲染方案，解决 SVGA 大文件在低端机播放卡死问题。</li>
+        </ol>
+      </article>
+
+      <article class="project">
+        <h3>中后台运营管理平台</h3>
+        <p><b>项目描述：</b>中后台运营管理平台，用于活动管理、用户管理、主播收益管理、数据统计及运营配置。</p>
+        <p><b>技术栈：</b>React + TypeScript + TanStack Query + Zustand + Ant Design + ECharts</p>
+        <p><b>项目职责：</b></p>
+        <ol>
+          <li>使用 TanStack Query 管理接口缓存、数据同步及请求状态，减少重复请求。</li>
+          <li>基于 Zustand 实现全局状态管理，降低状态维护复杂度。</li>
+          <li>接入 ECharts + ResizeObserver，实现数据看板响应式布局及图表自适应。</li>
+          <li>配合后端完成权限控制、菜单管理及动态路由配置。</li>
+          <li>实现主播收益查询与管理、结算记录跟踪、提现审批流程等功能模块。</li>
+          <li>负责低代码活动页面配置模块，实现拖拽式页面搭建、动态组件渲染、状态管理与实时预览，支持 JSON 导入导出及撤销/重做等能力。</li>
+        </ol>
+      </article>
+
+      <article class="project">
+        <h3>小聂跑法 APP</h3>
+        <p><b>项目描述：</b>跑圈社交产品，为马拉松爱好者提供课程学习、动态分享、即时聊天及赛事互动等功能。</p>
+        <p><b>技术栈：</b>uni-app + Axios + html2canvas</p>
+        <p><b>项目职责：</b></p>
+        <ol>
+          <li>基于 uni-app 开发课程、动态及即时聊天等核心业务功能，结合 WebSocket 实现消息实时收发、心跳保活及断线重连。</li>
+          <li>二次封装 Axios 请求模块，统一接口管理及错误处理机制。</li>
+          <li>基于 recycle-list 优化动态列表渲染性能，提高长列表滚动流畅度。</li>
+          <li>基于 html2canvas 实现动态海报生成，提高用户分享效率。</li>
+        </ol>
+      </article>
+
+    </div>
+  </section>
+</main>
 </body>
 </html>
